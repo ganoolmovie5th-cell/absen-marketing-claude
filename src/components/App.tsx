@@ -104,7 +104,6 @@ export default function App() {
       <header className="sticky top-0 z-10 border-b border-outline bg-header text-on-header">
         <div className="mx-auto flex max-w-160 items-center gap-2 p-3">
           <Logo size={40} onDark />
-          <p className="hidden flex-1 truncate font-semibold sm:block">{t("appName")}</p>
           <div className="ml-auto flex items-center gap-2">
             <LangSwitch variant="header" />
             <ThemeToggle variant="header" />
@@ -150,7 +149,7 @@ export default function App() {
             ) : (
               <TaskForm profile={profile} customers={customers} onDone={load} />
             )}
-            <FilterBar value={filters} onChange={setFilters} onExport={() => exportRows(mineShown)} canExport={mineShown.length > 0} />
+            <FilterBar value={filters} onChange={setFilters} />
             <List empty={t("empty")}>
               {mineShown.map((x) => (
                 <TaskCard key={x.id} task={x} url={x.photo_path ? urls[x.photo_path] : undefined}>

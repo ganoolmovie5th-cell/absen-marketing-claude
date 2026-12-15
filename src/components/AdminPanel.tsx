@@ -1,7 +1,7 @@
 "use client";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import BackLink from "@/components/BackLink";
 import { Select } from "@/components/FilterBar";
 import LangSwitch from "@/components/LangSwitch";
 import PasswordField from "@/components/PasswordField";
@@ -78,7 +78,7 @@ export default function AdminPanel() {
   return (
     <main className="mx-auto flex max-w-160 flex-col gap-4 p-4">
       <div className="flex items-center justify-between gap-2">
-        <Link href="/" className="btn btn-ghost">← {t("back")}</Link>
+        <BackLink />
         <div className="flex items-center gap-2">
           <LangSwitch />
           <ThemeToggle />
@@ -157,7 +157,7 @@ export default function AdminPanel() {
                     className="btn btn-ghost"
                     disabled={busy}
                     onClick={async () => {
-                      const ok = await run(() => call("PATCH", { id: u.id, action: u.banned ? "activate" : "deactivate" }), u.banned ? t("activeLbl") : t("inactive"));
+                      const ok = await run(() => call("PATCH", { id: u.id, action: u.banned ? "activate" : "deactivate" }), u.banned ? t("userActivated") : t("userDeactivated"));
                       if (ok) load();
                     }}
                   >

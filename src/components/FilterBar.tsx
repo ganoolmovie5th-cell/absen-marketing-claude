@@ -28,8 +28,8 @@ export default function FilterBar({
   value: Filters;
   onChange: (f: Filters) => void;
   owners?: [string, string][];
-  onExport: () => void;
-  canExport: boolean;
+  onExport?: () => void;
+  canExport?: boolean;
 }) {
   const { t } = useT();
   const set = (k: keyof Filters) => (v: string) => onChange({ ...value, [k]: v });
@@ -66,7 +66,9 @@ export default function FilterBar({
         {dirty && (
           <button type="button" className="btn btn-ghost" onClick={() => onChange(noFilters)}>{t("resetFilter")}</button>
         )}
-        <button type="button" className="btn btn-accent flex-1" disabled={!canExport} onClick={onExport}>{t("exportCsv")}</button>
+        {onExport && (
+          <button type="button" className="btn btn-accent flex-1" disabled={!canExport} onClick={onExport}>{t("exportCsv")}</button>
+        )}
       </div>
     </section>
   );

@@ -60,7 +60,7 @@ test("spv: login, kirim tugas, lihat penolakan", async ({ page }) => {
   await page.getByLabel("Jam mulai").fill("08:15");
   await page.getByLabel("Jam selesai").fill("09:45");
   await page.getByLabel("Pekerjaan").fill("Follow up penawaran");
-  await page.getByLabel("Visit customer").fill("PT Sentosa");
+  await page.getByLabel("Customer yang dikunjungi").fill("PT Sentosa");
   await page.getByRole("button", { name: "Kirim tugas" }).click();
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0].body).toMatchObject({ status: "pending", customer: "PT Sentosa", start_time: "08:15", user_id: "spv1" });
@@ -72,7 +72,7 @@ test("spv: jam selesai sebelum mulai ditolak", async ({ page }) => {
   await page.getByLabel("Jam mulai").fill("10:00");
   await page.getByLabel("Jam selesai").fill("09:00");
   await page.getByLabel("Pekerjaan").fill("x");
-  await page.getByLabel("Visit customer").fill("y");
+  await page.getByLabel("Customer yang dikunjungi").fill("y");
   await page.getByRole("button", { name: "Kirim tugas" }).click();
   await expect(page.getByText("Jam selesai harus setelah jam mulai.")).toBeVisible();
 });
@@ -80,20 +80,20 @@ test("spv: jam selesai sebelum mulai ditolak", async ({ page }) => {
 test("lead: approve tugas spv dan ganti bahasa", async ({ page }) => {
   const writes = await mock(page, "lead");
   await login(page);
-  await page.getByRole("tab", { name: /Perlu approval/ }).click();
+  await page.getByRole("tab", { name: /Perlu disetujui/ }).click();
   await expect(page.getByText("PT Maju")).toBeVisible();
   await page.getByRole("button", { name: "Setujui" }).click();
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0]).toMatchObject({ method: "PATCH", body: { status: "approved" } });
   await page.getByRole("button", { name: "EN" }).click();
-  await expect(page.getByRole("tab", { name: /Needs approval/ })).toBeVisible();
+  await expect(page.getByRole("tab", { name: /Awaiting approval/ })).toBeVisible();
 });
 
 test("tidak ada scroll horizontal & 404 kustom", async ({ page }) => {
   await page.goto("/login");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.goto("/tidak-ada");
-  await expect(page.getByRole("link", { name: "Kembali ke beranda" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ke beranda" })).toBeVisible();
 });
 
 test("sandi: tampil/sembunyi", async ({ page }) => {
@@ -124,7 +124,7 @@ test("dark: shot app", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("button", { name: "Aktifkan mode gelap" }).click();
   await login(page);
-  await page.getByRole("tab", { name: /Perlu approval/ }).click();
+  await page.getByRole("tab", { name: /Perlu disetujui/ }).click();
   await page.waitForTimeout(400);
   await page.screenshot({ path: `/tmp/dark-app-${test.info().project.name}.png` });
   await page.getByRole("tab", { name: /Tugas saya/ }).click();
@@ -222,7 +222,7 @@ test("filter tanggal + status, lalu ekspor CSV hanya yang terfilter", async ({ p
   await expect(page.getByRole("listitem")).toHaveCount(2);
   await page.getByLabel("Dari tanggal").fill("2026-12-12");
   await expect(page.getByRole("listitem")).toHaveCount(1);
-  await page.getByRole("button", { name: "Reset filter" }).click();
+  await page.getByRole("button", { name: "Atur ulang filter" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(4);
   await page.getByLabel("Semua status").selectOption("pending");
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Ekspor CSV" }).click()]);
@@ -253,7 +253,7 @@ test("wajib ganti sandi: diarahkan, tanpa tombol batal, lalu bersihkan flag", as
   const writes = await mock(page, "spv", { mustChange: true });
   await login(page).catch(() => {});
   await expect(page).toHaveURL(/\/password\?force=1/);
-  await expect(page.getByText("Ganti kata sandi awal kamu sebelum melanjutkan.")).toBeVisible();
+  await expect(page.getByText("Untuk keamanan, ganti kata sandi awalmu sebelum melanjutkan.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Batal" })).toHaveCount(0);
   await page.getByLabel("Kata sandi saat ini", { exact: true }).fill("Password1234");
   await page.getByLabel("Kata sandi baru", { exact: true }).fill("Kopi-Susu-2026!");
@@ -313,4 +313,17 @@ test("API admin menolak request tanpa token", async ({ request }) => {
     const res = await request[method]("/api/admin/users");
     expect(res.status()).toBe(401);
   }
+});
+
+test("beranda tanpa judul aplikasi; ekspor hanya di Semua tugas; tombol kembali berupa ikon", async ({ page }) => {
+  await mock(page, "lead");
+  await login(page);
+  await expect(page.locator("header").getByText("Absen Marketing Toyo")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Ekspor CSV" })).toHaveCount(0); // tab Tugas saya
+  await page.getByRole("tab", { name: "Semua tugas" }).click();
+  await expect(page.getByRole("button", { name: "Ekspor CSV" })).toBeVisible();
+  await page.goto("/admin");
+  const back = page.getByRole("link", { name: "Kembali" });
+  await expect(back).toBeVisible();
+  await expect(back).toHaveText("");
 });

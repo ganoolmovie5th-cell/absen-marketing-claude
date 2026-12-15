@@ -69,7 +69,7 @@ export default function PasswordForm() {
       {done ? (
         <div className="card flex flex-col gap-4">
           <p role="status" className="font-semibold text-on-success rounded-md bg-success-bg p-3">{t("pwChanged")}</p>
-          <Link href="/" className="btn btn-primary">{t("back")}</Link>
+          <Link href="/" className="btn btn-primary">{t("home")}</Link>
         </div>
       ) : (
         <form onSubmit={onSubmit} className="card flex flex-col gap-4">
