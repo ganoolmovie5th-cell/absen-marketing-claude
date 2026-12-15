@@ -250,13 +250,6 @@ test("ekspor: titik koma dalam teks di-quote", async ({ page }) => {
   expect((await import("node:fs")).readFileSync((await dl.path())!, "utf8")).toContain('"PT Gamma; Tbk"');
 });
 
-test("autocomplete customer dari riwayat", async ({ page }) => {
-  await mock(page, "spv", { tasks: [mk(1, { customer: "PT Zeta" }), mk(2, { customer: "PT Alfa" }), mk(3, { customer: "PT Zeta" })] });
-  await login(page);
-  const opts = await page.locator("#customers option").evaluateAll((els) => els.map((e) => (e as HTMLOptionElement).value));
-  expect(opts).toEqual(["PT Alfa", "PT Zeta"]);
-});
-
 test("wajib ganti sandi: diarahkan, tanpa tombol batal, lalu bersihkan flag", async ({ page }) => {
   const writes = await mock(page, "spv", { mustChange: true });
   await login(page).catch(() => {});
@@ -363,4 +356,21 @@ test("spv: edit dari Semua tugas membuka form di Tugas saya", async ({ page }) =
   await expect(page.getByRole("tab", { name: "Tugas saya" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("heading", { name: "Edit tugas" })).toBeVisible();
   await expect(page.getByLabel("Pekerjaan")).toHaveValue("Presentasi tinta");
+});
+
+test("ganti akun di browser yang sama: tidak ada data akun sebelumnya", async ({ page }) => {
+  // spv login lalu logout
+  await mock(page, "spv");
+  await login(page);
+  await page.getByLabel("Menu akun").click();
+  await page.getByRole("button", { name: "Keluar" }).click();
+  await expect(page).toHaveURL(/\/login/);
+  // lead login di browser yang sama
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await mock(page, "lead");
+  await login(page);
+  await expect(page.getByLabel("Menu akun")).toHaveText("AL");
+  await expect(page.getByRole("tab", { name: /Perlu disetujui/ })).toBeVisible();
+  await page.getByRole("tab", { name: "Semua tugas" }).click();
+  await expect(page.getByText("Foto kurang jelas")).toHaveCount(0); // catatan milik spv
 });

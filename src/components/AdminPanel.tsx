@@ -55,7 +55,7 @@ export default function AdminPanel() {
     setMsg(null);
     const res = await fn();
     setBusy(false);
-    if (!res.ok) return setMsg({ ok: false, text: t("errGeneric") });
+    if (!res.ok) return setMsg({ ok: false, text: res.status === 409 ? t("userExists") : t("errGeneric") });
     setMsg({ ok: true, text: okText });
     return true;
   }

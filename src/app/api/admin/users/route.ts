@@ -3,6 +3,7 @@ import { isStrong } from "@/lib/password";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+export const dynamic = "force-dynamic";
 const fail = (error: string, status: number) => Response.json({ error }, { status });
 
 // Only a signed-in lead may call this. The service-role key never leaves the server.
@@ -47,6 +48,7 @@ export async function POST(req: Request) {
     return fail("invalid", 400);
 
   const { data, error } = await g.admin.auth.admin.createUser({ email, password, email_confirm: true });
+  if (error?.code === "email_exists" || /already.*registered/i.test(error?.message ?? "")) return fail("exists", 409);
   if (error || !data.user) return fail(error?.message ?? "create_failed", 400);
   const { error: pe } = await g.admin
     .from("profiles")

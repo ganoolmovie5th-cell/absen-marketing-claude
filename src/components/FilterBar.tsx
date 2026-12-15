@@ -62,6 +62,7 @@ export default function FilterBar({
           <option value="rejected">{t("rejected")}</option>
         </Select>
       </div>
+      {(dirty || onExport) && (
       <div className="flex gap-2">
         {dirty && (
           <button type="button" className="btn btn-ghost" onClick={() => onChange(noFilters)}>{t("resetFilter")}</button>
@@ -70,6 +71,7 @@ export default function FilterBar({
           <button type="button" className="btn btn-accent flex-1" disabled={!canExport} onClick={onExport}>{t("exportCsv")}</button>
         )}
       </div>
+      )}
     </section>
   );
 }

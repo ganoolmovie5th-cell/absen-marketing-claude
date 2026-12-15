@@ -51,6 +51,7 @@ export default function TaskForm({
 
     setBusy(true);
     setErr("");
+    let uploaded: string | null = null;
     try {
       let photo_path = preview ? (editing?.photo_path ?? null) : null;
       if (file) {
@@ -59,10 +60,8 @@ export default function TaskForm({
         const path = `${profile.id}/${crypto.randomUUID()}.jpg`;
         const up = await supabase().storage.from("task-photos").upload(path, small, { contentType: "image/jpeg" });
         if (up.error) throw up.error;
-        photo_path = path;
+        uploaded = photo_path = path;
       }
-      if (editing?.photo_path && editing.photo_path !== photo_path)
-        await supabase().storage.from("task-photos").remove([editing.photo_path]);
 
       const row = {
         task_date: v("task_date"),
@@ -79,6 +78,9 @@ export default function TaskForm({
         : supabase().from("tasks").insert({ ...row, user_id: profile.id });
       const { error } = await q;
       if (error) throw error;
+      // Only drop the old photo once the row points at the new one.
+      if (editing?.photo_path && editing.photo_path !== photo_path)
+        await supabase().storage.from("task-photos").remove([editing.photo_path]);
       if (!editing) {
         form.reset();
         setFile(null);
@@ -86,6 +88,7 @@ export default function TaskForm({
       }
       onDone();
     } catch {
+      if (uploaded) await supabase().storage.from("task-photos").remove([uploaded]);
       setErr(t("errGeneric"));
     } finally {
       setBusy(false);
@@ -111,11 +114,11 @@ export default function TaskForm({
       </div>
       <div>
         <label htmlFor="description" className="label">{t("job")}</label>
-        <textarea id="description" name="description" rows={3} required placeholder={t("jobPh")} defaultValue={editing?.description} className="input" />
+        <textarea id="description" name="description" rows={3} required maxLength={1000} placeholder={t("jobPh")} defaultValue={editing?.description} className="input" />
       </div>
       <div>
         <label htmlFor="customer" className="label">{t("customer")}</label>
-        <input id="customer" name="customer" list="customers" autoComplete="off" required placeholder={t("customerPh")} defaultValue={editing?.customer} className="input" />
+        <input id="customer" name="customer" maxLength={150} list="customers" autoComplete="off" required placeholder={t("customerPh")} defaultValue={editing?.customer} className="input" />
       </div>
       <datalist id="customers">
         {customers.map((c) => (
@@ -166,7 +169,7 @@ export default function TaskForm({
           <button type="button" className="btn btn-ghost" onClick={onCancel}>{t("cancel")}</button>
         )}
         <button className="btn btn-primary flex-1" disabled={busy}>
-          {busy ? t("saving") : editing ? t("saveEdit") : isLead ? t("submitLead") : t("submit")}
+          {busy ? t("saving") : editing ? t(isLead ? "saveChanges" : "saveEdit") : isLead ? t("submitLead") : t("submit")}
         </button>
       </div>
     </form>

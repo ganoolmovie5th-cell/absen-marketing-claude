@@ -2,7 +2,7 @@
 
 create table public.profiles (
   id uuid primary key references auth.users on delete cascade,
-  name text not null,
+  name text not null check (char_length(btrim(name)) between 1 and 100),
   role text not null check (role in ('lead', 'spv')),
   must_change_password boolean not null default false
 );
@@ -13,8 +13,8 @@ create table public.tasks (
   task_date date not null,
   start_time time not null,
   end_time time not null check (end_time > start_time),
-  description text not null,
-  customer text not null,
+  description text not null check (char_length(btrim(description)) between 1 and 1000),
+  customer text not null check (char_length(btrim(customer)) between 1 and 150),
   photo_path text,
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
   lead_note text,

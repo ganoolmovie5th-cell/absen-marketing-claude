@@ -25,20 +25,38 @@ export default function App() {
   const [filters, setFilters] = useState<Filters>(noFilters);
   const [editing, setEditing] = useState<Task | null>(null);
   const [rejecting, setRejecting] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const notify = useCallback((ok: boolean, text: string) => {
+    setNotice({ ok, text });
+    if (ok) setTimeout(() => setNotice((n) => (n?.text === text ? null : n)), 5000);
+  }, []);
 
   const load = useCallback(async () => {
-    const { data } = await supabase()
+    const { data, error } = await supabase()
       .from("tasks")
       .select("*, profiles(name)")
       .order("task_date", { ascending: false })
       .order("start_time", { ascending: false });
+    if (error) {
+      // Expired or invalid session: go back to login instead of showing an empty list.
+      if (error.code === "PGRST301" || /jwt/i.test(error.message)) {
+        await supabase().auth.signOut();
+        return router.replace("/login");
+      }
+      setLoaded(true);
+      return notify(false, t("errLoad"));
+    }
     const rows = (data ?? []) as Task[];
     setTasks(rows);
+    setLoaded(true);
     const paths = rows.map((r) => r.photo_path).filter((p): p is string => !!p);
     if (paths.length) {
       const { data: signed } = await supabase().storage.from("task-photos").createSignedUrls(paths, 3600);
       setUrls(Object.fromEntries((signed ?? []).flatMap((s: { path: string | null; signedUrl: string }) => (s.path ? [[s.path, s.signedUrl]] : []))));
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -46,32 +64,51 @@ export default function App() {
       if (!hasConfig) return setError(t("configMissing"));
       const { data } = await supabase().auth.getSession();
       if (!data.session) return router.replace("/login");
-      const { data: p } = await supabase().from("profiles").select("*").eq("id", data.session.user.id).maybeSingle();
+      const { data: p, error: pe } = await supabase().from("profiles").select("*").eq("id", data.session.user.id).maybeSingle();
+      if (pe) {
+        if (pe.code === "PGRST301" || /jwt/i.test(pe.message)) {
+          await supabase().auth.signOut();
+          return router.replace("/login");
+        }
+        return setError(t("errLoad"));
+      }
       if (!p) return setError(t("noProfile"));
       if (p.must_change_password) return router.replace("/password?force=1");
       setProfile(p as Profile);
       load();
     })();
+    // Signed out in another tab (or session ended): leave the app.
+    let stop = () => {};
+    if (hasConfig) {
+      const { data: sub } = supabase().auth.onAuthStateChange((event: string) => {
+        if (event === "SIGNED_OUT") router.replace("/login");
+      });
+      stop = () => sub.subscription.unsubscribe();
+    }
+    return stop;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function review(id: string, status: "approved" | "rejected", note?: string) {
-    await supabase().from("tasks").update({ status, lead_note: note ?? null }).eq("id", id);
+    const { error } = await supabase().from("tasks").update({ status, lead_note: note ?? null }).eq("id", id);
     setRejecting(null);
+    if (error) notify(false, t("errGeneric"));
+    else notify(true, t(status === "approved" ? "taskApproved" : "taskRejected"));
     load();
   }
 
   async function remove(x: Task) {
     if (!window.confirm(t("confirmDelete"))) return;
     const { error } = await supabase().from("tasks").delete().eq("id", x.id);
-    if (error) return setError(t("errGeneric"));
+    if (error) return notify(false, t("errGeneric"));
     if (x.photo_path) await supabase().storage.from("task-photos").remove([x.photo_path]);
+    notify(true, t("taskDeleted"));
     load();
   }
 
   function exportRows(rows: Task[]) {
-    const head = [t("date"), t("person"), t("start"), t("end"), t("hours"), t("customer"), t("job"), t("status"), t("note"), t("photo")];
-    download(`rekap-tugas-${new Date().toISOString().slice(0, 10)}.csv`, tasksToCsv(rows, head, (st) => t(st)));
+    const head = [t("date"), t("person"), t("start"), t("end"), t("hours"), t("customer"), t("job"), t("status"), t("note"), t("photoCol")];
+    download(`rekap-tugas-${new Date().toLocaleDateString("sv-SE")}.csv`, tasksToCsv(rows, head, (st) => t(st)));
   }
 
   async function logout() {
@@ -111,6 +148,14 @@ export default function App() {
       </header>
 
       <main className="mx-auto flex max-w-160 flex-col gap-4 p-4">
+        {notice && (
+          <p
+            role={notice.ok ? "status" : "alert"}
+            className={`rounded-md p-3 text-[13px] font-semibold ${notice.ok ? "bg-success-bg text-on-success" : "bg-danger-bg text-on-danger"}`}
+          >
+            {notice.text}
+          </p>
+        )}
         {tabs.length > 1 && (
           <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-outline">
             {tabs.map((k) => (
@@ -141,17 +186,25 @@ export default function App() {
                 onCancel={() => setEditing(null)}
                 onDone={() => {
                   setEditing(null);
+                  notify(true, t(isLead ? "changesSaved" : "taskUpdated"));
                   load();
                 }}
               />
             ) : (
-              <TaskForm profile={profile} customers={customers} onDone={load} />
+              <TaskForm
+                profile={profile}
+                customers={customers}
+                onDone={() => {
+                  notify(true, t(isLead ? "taskSaved" : "taskSent"));
+                  load();
+                }}
+              />
             )}
           </>
         )}
 
         {tab === "review" && (
-          <List empty={t("emptyReview")}>
+          <List empty={t("emptyReview")} loading={!loaded}>
             {pending.map((x) => (
               <TaskCard key={x.id} task={x} url={x.photo_path ? urls[x.photo_path] : undefined} showOwner>
                 {rejecting === x.id ? (
@@ -190,7 +243,7 @@ export default function App() {
               onExport={isLead ? () => exportRows(all) : undefined}
               canExport={all.length > 0}
             />
-            <List empty={t("empty")}>
+            <List empty={t("empty")} loading={!loaded}>
               {all.map((x) => (
                 <TaskCard key={x.id} task={x} url={x.photo_path ? urls[x.photo_path] : undefined} showOwner={isLead}>
                   {x.user_id === profile.id && (isLead || x.status !== "approved") && (
@@ -218,7 +271,9 @@ export default function App() {
   );
 }
 
-function List({ children, empty }: { children: React.ReactNode[]; empty: string }) {
+function List({ children, empty, loading = false }: { children: React.ReactNode[]; empty: string; loading?: boolean }) {
+  const { t } = useT();
+  if (loading) return <p className="py-6 text-center text-muted">{t("loading")}</p>;
   return children.length ? (
     <ul className="flex flex-col gap-3">{children}</ul>
   ) : (

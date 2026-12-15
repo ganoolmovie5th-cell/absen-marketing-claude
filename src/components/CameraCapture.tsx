@@ -35,6 +35,12 @@ export default function CameraCapture({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onClose]);
+
   function snap() {
     const v = video.current;
     if (!v || !v.videoWidth) return;

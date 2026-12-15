@@ -9,7 +9,7 @@ Stack: Next.js (App Router), Tailwind, Supabase (Auth, Postgres, Storage). UI du
 1. Buat project di Supabase. Jalankan `supabase/schema.sql` di SQL Editor.
 2. Jalankan `supabase/seed-users.sql` (ganti `GANTI_PASSWORD` dulu) untuk membuat 1 lead dan 2 SPV beserta profilnya.
 3. Authentication > Policies (Password): min length 12, centang lowercase, uppercase, digits, symbols. Aturan ini berlaku saat user mengganti sandi.
-4. Database lama (sudah menjalankan `schema.sql` versi awal): jalankan `supabase/migrations/002_features.sql`. Database baru tidak perlu, `schema.sql` sudah lengkap.
+4. Database lama (sudah menjalankan `schema.sql` versi awal): jalankan `supabase/migrations/002_features.sql`, lalu `003_limits.sql`. Database baru tidak perlu, `schema.sql` sudah lengkap.
 5. Salin `.env.example` ke `.env.local`, isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Untuk halaman admin, isi juga `SUPABASE_SERVICE_ROLE_KEY` (Settings > API). Kunci ini rahasia: hanya di env server, jangan diberi awalan `NEXT_PUBLIC_`.
 6. `npm install && npm run dev`
 
@@ -19,6 +19,6 @@ Import repo, isi tiga env var di atas pada Project Settings > Environment Variab
 
 ## Test
 
-`npx playwright install chromium && npm run test:e2e` (Supabase di-mock, tidak butuh project asli).
+`npx playwright install chromium && npm run test:e2e`. Playwright menjalankan server Supabase palsu (`e2e/fake-supabase.mjs`, port 54321) dan aplikasi sendiri, jadi tidak butuh project Supabase asli. Cakupan: login/sesi, form tugas, foto/kamera, persetujuan, filter/ekspor, admin, ganti sandi, bahasa/tema, aksesibilitas (axe), dan tampilan 320-1280px.
 
 Token desain ada di `DESIGN.md`.

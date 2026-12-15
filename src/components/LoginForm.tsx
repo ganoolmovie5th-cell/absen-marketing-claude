@@ -3,7 +3,7 @@ import Logo from "@/components/Logo";
 import PasswordField from "@/components/PasswordField";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import LangSwitch from "@/components/LangSwitch";
 import { useT } from "@/lib/i18n";
 import { hasConfig, supabase } from "@/lib/supabase";
@@ -13,6 +13,15 @@ export default function LoginForm() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+
+  // Already signed in: skip the form.
+  useEffect(() => {
+    if (!hasConfig) return;
+    (async () => {
+      const { data } = await supabase().auth.getSession();
+      if (data.session) router.replace("/");
+    })();
+  }, [router]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -25,7 +34,7 @@ export default function LoginForm() {
       password: String(f.get("password")),
     });
     if (error) {
-      setErr(t("loginFailed"));
+      setErr(/banned/i.test(error.message) ? t("accountInactive") : t("loginFailed"));
       setBusy(false);
     } else router.replace("/");
   }
