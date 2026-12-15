@@ -49,9 +49,12 @@ export default function PasswordForm() {
       return setErr(t("pwWrongCurrent"));
     }
     const { error } = await supabase().auth.updateUser({ password: next });
-    setBusy(false);
-    if (error) return setErr(t("errGeneric"));
+    if (error) {
+      setBusy(false);
+      return setErr(t("errGeneric"));
+    }
     await supabase().rpc("clear_must_change_password");
+    if (forced) return router.replace("/");
     setDone(true);
   }
 

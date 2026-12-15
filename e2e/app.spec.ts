@@ -30,6 +30,7 @@ async function mock(page: Page, role: "lead" | "spv", opts: Opts = {}) {
     if (url.includes("/auth/v1/user")) return json(session(id).user);
     if (url.includes("/rest/v1/rpc/")) {
       writes.push({ method: "RPC", url, body: {} });
+      opts.mustChange = false;
       return route.fulfill({ status: 204, body: "" });
     }
     if (url.includes("/rest/v1/profiles"))
@@ -266,7 +267,8 @@ test("wajib ganti sandi: diarahkan, tanpa tombol batal, lalu bersihkan flag", as
   await page.getByLabel("Kata sandi baru", { exact: true }).fill("Kopi-Susu-2026!");
   await page.getByLabel("Ulangi kata sandi baru", { exact: true }).fill("Kopi-Susu-2026!");
   await page.getByRole("button", { name: "Simpan kata sandi" }).click();
-  await expect(page.getByText("Kata sandi berhasil diganti.")).toBeVisible();
+  await expect(page).toHaveURL("/"); // langsung ke beranda, tanpa klik tombol
+  await expect(page.getByRole("heading", { name: "Tugas baru" })).toBeVisible();
   expect(writes.some((w) => w.method === "RPC")).toBe(true);
 });
 
