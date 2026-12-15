@@ -95,7 +95,6 @@ export default function App() {
   const pending = others.filter((x) => x.status === "pending");
   const owners = [...new Map(others.map((x) => [x.user_id, x.profiles?.name ?? ""])).entries()];
   const all = applyFilters(tasks, filters);
-  const mineShown = applyFilters(mine, { ...filters, owner: "" });
   const customers = [...new Set(tasks.map((x) => x.customer))].sort((a, b) => a.localeCompare(b));
   const tabLabel = { mine: t("tabMine"), review: `${t("tabReview")} (${pending.length})`, all: t("tabAll") };
 
@@ -149,9 +148,8 @@ export default function App() {
             ) : (
               <TaskForm profile={profile} customers={customers} onDone={load} />
             )}
-            <FilterBar value={filters} onChange={setFilters} />
             <List empty={t("empty")}>
-              {mineShown.map((x) => (
+              {mine.map((x) => (
                 <TaskCard key={x.id} task={x} url={x.photo_path ? urls[x.photo_path] : undefined}>
                   {(isLead || x.status !== "approved") && (
                     <div className="flex gap-2">

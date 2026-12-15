@@ -320,10 +320,28 @@ test("beranda tanpa judul aplikasi; ekspor hanya di Semua tugas; tombol kembali 
   await login(page);
   await expect(page.locator("header").getByText("Absen Marketing Toyo")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Ekspor CSV" })).toHaveCount(0); // tab Tugas saya
+  await expect(page.getByLabel("Dari tanggal")).toHaveCount(0);
   await page.getByRole("tab", { name: "Semua tugas" }).click();
   await expect(page.getByRole("button", { name: "Ekspor CSV" })).toBeVisible();
   await page.goto("/admin");
   const back = page.getByRole("link", { name: "Kembali" });
   await expect(back).toBeVisible();
   await expect(back).toHaveText("");
+});
+
+test("lead mengekspor rekap satu SPV lewat filter SPV", async ({ page }) => {
+  await mock(page, "lead", {
+    tasks: [
+      mk(1, { user_id: "spv1", customer: "PT Milik Lucyana", profiles: { name: "Lucyana" } }),
+      mk(2, { user_id: "spv2", customer: "PT Milik Widia", profiles: { name: "Widia" } }),
+    ],
+  });
+  await login(page);
+  await page.getByRole("tab", { name: "Semua tugas" }).click();
+  await page.getByLabel("Semua SPV").selectOption("spv2");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Ekspor CSV" }).click()]);
+  const csv = (await import("node:fs")).readFileSync((await dl.path())!, "utf8");
+  expect(csv).toContain("PT Milik Widia");
+  expect(csv).toContain("Widia");
+  expect(csv).not.toContain("PT Milik Lucyana");
 });
