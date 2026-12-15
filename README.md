@@ -7,9 +7,10 @@ Stack: Next.js (App Router), Tailwind, Supabase (Auth, Postgres, Storage). UI du
 ## Setup
 
 1. Buat project di Supabase. Jalankan `supabase/schema.sql` di SQL Editor.
-2. Authentication > Users: buat 1 lead dan 2 SPV (email + password). Lalu isi tabel `profiles` memakai contoh SQL di akhir `schema.sql`.
-3. Salin `.env.example` ke `.env.local`, isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-4. `npm install && npm run dev`
+2. Jalankan `supabase/seed-users.sql` (ganti `GANTI_PASSWORD` dulu) untuk membuat 1 lead dan 2 SPV beserta profilnya.
+3. Authentication > Policies (Password): min length 12, centang lowercase, uppercase, digits, symbols. Aturan ini berlaku saat user mengganti sandi.
+4. Salin `.env.example` ke `.env.local`, isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+5. `npm install && npm run dev`
 
 ## Deploy (Vercel)
 

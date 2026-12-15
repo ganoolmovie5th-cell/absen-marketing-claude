@@ -122,3 +122,21 @@ test("dark: shot app", async ({ page }) => {
   await page.getByRole("tab", { name: /Tugas saya/ }).click();
   await page.screenshot({ path: `/tmp/dark-form-${test.info().project.name}.png`, fullPage: true });
 });
+
+test("ganti sandi: aturan 12 karakter, kapital, angka, spesial", async ({ page }) => {
+  await mock(page, "spv");
+  await login(page);
+  await page.getByText("Budi SPV ▾").click();
+  await page.getByRole("link", { name: "Ganti kata sandi" }).click();
+  await expect(page).toHaveURL("/password");
+  await page.getByLabel("Kata sandi saat ini", { exact: true }).fill("Password1234");
+  const next = page.getByLabel("Kata sandi baru", { exact: true });
+  const save = page.getByRole("button", { name: "Simpan kata sandi" });
+  await next.fill("Password1234"); // 12 karakter tapi tanpa karakter spesial
+  await expect(save).toBeDisabled();
+  await next.fill("Kopi-Susu-2026!");
+  await expect(save).toBeEnabled();
+  await page.getByLabel("Ulangi kata sandi baru", { exact: true }).fill("Kopi-Susu-2026!");
+  await save.click();
+  await expect(page.getByText("Kata sandi berhasil diganti.")).toBeVisible();
+});

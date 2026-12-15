@@ -1,6 +1,7 @@
 "use client";
 import Logo from "@/components/Logo";
 import ThemeToggle from "@/components/ThemeToggle";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import LangSwitch from "@/components/LangSwitch";
@@ -85,15 +86,22 @@ export default function App() {
       <header className="sticky top-0 z-10 border-b border-outline bg-header text-on-header">
         <div className="mx-auto flex max-w-160 items-center gap-2 p-3">
           <Logo size={40} onDark />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-semibold">{profile.name}</p>
-            <p className="text-[13px] opacity-80">{isLead ? t("roleLead") : t("roleSpv")}</p>
-          </div>
+          <details className="group relative min-w-0 flex-1">
+            <summary className="flex min-h-10 cursor-pointer list-none flex-col justify-center rounded-sm px-1 hover:bg-on-header/15 [&::-webkit-details-marker]:hidden">
+              <span className="truncate text-[13px] font-semibold">{profile.name} ▾</span>
+              <span className="text-[13px] opacity-80">{isLead ? t("roleLead") : t("roleSpv")}</span>
+            </summary>
+            <div className="absolute left-0 top-12 z-20 flex min-w-48 flex-col rounded-md border border-outline bg-surface-card p-1 text-on-surface">
+              <Link href="/password" className="rounded-sm px-3 py-2.5 text-[13px] font-semibold hover:bg-outline/40">
+                {t("changePassword")}
+              </Link>
+              <button onClick={logout} className="rounded-sm px-3 py-2.5 text-left text-[13px] font-semibold hover:bg-outline/40">
+                {t("logout")}
+              </button>
+            </div>
+          </details>
           <LangSwitch variant="header" />
           <ThemeToggle variant="header" />
-          <button onClick={logout} className="h-9 rounded-sm px-2 text-[13px] font-semibold hover:bg-on-header/15">
-            {t("logout")}
-          </button>
         </div>
       </header>
 
