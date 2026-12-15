@@ -1,11 +1,15 @@
 @import "tailwindcss";
 
 /* Tokens mirror DESIGN.md one-to-one. Add a token there first. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
   --color-primary: #03453a;
   --color-on-primary: #ffffff;
   --color-accent: #00d3b0;
   --color-on-accent: #032b24;
+  --color-header: #03453a;
+  --color-on-header: #ffffff;
   --color-surface: #f3f8f7;
   --color-surface-card: #ffffff;
   --color-on-surface: #0b1f1b;
@@ -30,6 +34,29 @@
 
   --duration-fast: 120ms;
   --duration-base: 200ms;
+}
+
+:root {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-primary: #2dd4b4;
+  --color-on-primary: #032b24;
+  --color-surface: #0a1512;
+  --color-surface-card: #12231f;
+  --color-on-surface: #e6f2ef;
+  --color-muted: #9db5af;
+  --color-outline: #2a423c;
+  --color-error: #f2766d;
+  --color-on-error: #1f0705;
+  --color-warning-bg: #3a2d0c;
+  --color-on-warning: #ffd98a;
+  --color-success-bg: #0e3a27;
+  --color-on-success: #7de3ae;
+  --color-danger-bg: #4a1b18;
+  --color-on-danger: #ffb4ab;
 }
 
 :root {

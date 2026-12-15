@@ -16,7 +16,10 @@ export const viewport: Viewport = { themeColor: "#03453A" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={`${jakarta.variable} h-full antialiased`}>
+    <html lang="id" suppressHydrationWarning className={`${jakarta.variable} h-full antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}` }} />
+      </head>
       <body className="min-h-full font-sans">
         <LangProvider>{children}</LangProvider>
         <Analytics />

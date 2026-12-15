@@ -5,6 +5,8 @@ colors:
   on-primary: "#FFFFFF"
   accent: "#00D3B0"
   on-accent: "#032B24"
+  header: "#03453A"
+  on-header: "#FFFFFF"
   surface: "#F3F8F7"
   surface-card: "#FFFFFF"
   on-surface: "#0B1F1B"
@@ -87,6 +89,11 @@ components:
     rounded: "{rounded.md}"
     height: 48px
     padding: 0 16px
+  app-header:
+    backgroundColor: "{colors.header}"
+    textColor: "{colors.on-header}"
+    typography: "{typography.label}"
+    height: 68px
   hint:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.muted}"
@@ -122,6 +129,22 @@ Internal field-reporting tool for Toyo marketing staff, used mostly on phones be
 - **surface** is the page background, **surface-card** is cards and inputs. Cards separate from the page by a 1px `outline` border, not by color alone.
 - **muted** is secondary text (time, customer label, hints).
 - Status colors come in bg/text pairs: pending (amber), approved (green), rejected (red). Status is never shown by color only; the badge always carries a text label.
+
+### Dark mode
+
+Light is the default. The user can switch to dark with the sun/moon button; the choice is stored in `localStorage`. Dark values override the same token names in CSS under `[data-theme="dark"]`:
+
+| Token | Dark |
+| --- | --- |
+| primary / on-primary | `#2DD4B4` / `#032B24` |
+| surface / surface-card | `#0A1512` / `#12231F` |
+| on-surface / muted / outline | `#E6F2EF` / `#9DB5AF` / `#2A423C` |
+| error / on-error | `#F2766D` / `#1F0705` |
+| warning-bg / on-warning | `#3A2D0C` / `#FFD98A` |
+| success-bg / on-success | `#0E3A27` / `#7DE3AE` |
+| danger-bg / on-danger | `#4A1B18` / `#FFB4AB` |
+
+`header` and `accent` do not change, so the app bar looks the same in both modes. The logo has two files: `logo.png` (dark green body) for light surfaces and `logo-light.png` (mint body) for the header and dark mode.
 
 ## Typography
 

@@ -1,5 +1,6 @@
 "use client";
-import Image from "next/image";
+import Logo from "@/components/Logo";
+import ThemeToggle from "@/components/ThemeToggle";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import LangSwitch from "@/components/LangSwitch";
@@ -81,15 +82,16 @@ export default function App() {
 
   return (
     <>
-      <header className="sticky top-0 z-10 border-b border-outline bg-primary text-on-primary">
-        <div className="mx-auto flex max-w-160 items-center gap-3 p-3">
-          <Image src="/logo.png" alt="Artience Toyo Ink" width={32} height={37} className="rounded-sm bg-surface-card p-1" />
+      <header className="sticky top-0 z-10 border-b border-outline bg-header text-on-header">
+        <div className="mx-auto flex max-w-160 items-center gap-2 p-3">
+          <Logo size={40} onDark />
           <div className="min-w-0 flex-1">
             <p className="truncate text-[13px] font-semibold">{profile.name}</p>
             <p className="text-[13px] opacity-80">{isLead ? t("roleLead") : t("roleSpv")}</p>
           </div>
-          <LangSwitch dark />
-          <button onClick={logout} className="h-9 rounded-sm px-2 text-[13px] font-semibold hover:bg-on-primary/15">
+          <LangSwitch variant="header" />
+          <ThemeToggle variant="header" />
+          <button onClick={logout} className="h-9 rounded-sm px-2 text-[13px] font-semibold hover:bg-on-header/15">
             {t("logout")}
           </button>
         </div>

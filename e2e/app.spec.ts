@@ -40,7 +40,7 @@ async function mock(page: Page, role: "lead" | "spv") {
 async function login(page: Page) {
   await page.goto("/login");
   await page.getByLabel("Email").fill("u@x.id");
-  await page.getByLabel("Kata sandi").fill("secret123");
+  await page.getByLabel("Kata sandi", { exact: true }).fill("secret123");
   await page.getByRole("button", { name: "Masuk" }).click();
   await expect(page).toHaveURL("/");
 }
@@ -86,4 +86,39 @@ test("tidak ada scroll horizontal & 404 kustom", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.goto("/tidak-ada");
   await expect(page.getByRole("link", { name: "Kembali ke beranda" })).toBeVisible();
+});
+
+test("sandi: tampil/sembunyi", async ({ page }) => {
+  await page.goto("/login");
+  const pw = page.getByLabel("Kata sandi", { exact: true });
+  await expect(pw).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Tampilkan kata sandi" }).click();
+  await expect(pw).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Sembunyikan kata sandi" }).click();
+  await expect(pw).toHaveAttribute("type", "password");
+});
+
+test("tema: default terang, toggle gelap, tersimpan setelah reload", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Aktifkan mode gelap" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `/tmp/dark-login-${test.info().project.name}.png` });
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Aktifkan mode terang" }).click();
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
+});
+
+test("dark: shot app", async ({ page }) => {
+  await mock(page, "lead");
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Aktifkan mode gelap" }).click();
+  await login(page);
+  await page.getByRole("tab", { name: /Perlu approval/ }).click();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `/tmp/dark-app-${test.info().project.name}.png` });
+  await page.getByRole("tab", { name: /Tugas saya/ }).click();
+  await page.screenshot({ path: `/tmp/dark-form-${test.info().project.name}.png`, fullPage: true });
 });
