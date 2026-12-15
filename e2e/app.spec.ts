@@ -17,19 +17,27 @@ const spvTask = {
   profiles: { name: "Budi SPV" },
 };
 
-async function mock(page: Page, role: "lead" | "spv") {
+type Opts = { tasks?: unknown[]; mustChange?: boolean };
+
+async function mock(page: Page, role: "lead" | "spv", opts: Opts = {}) {
   const id = role === "lead" ? "lead1" : "spv1";
-  const writes: { method: string; body: Record<string, unknown> }[] = [];
+  const writes: { method: string; url: string; body: Record<string, unknown> }[] = [];
   await page.route(`${SB}/**`, async (route) => {
     const req = route.request();
     const url = req.url();
     const json = (body: unknown) => route.fulfill({ json: body });
     if (url.includes("/auth/v1/token")) return json(session(id));
     if (url.includes("/auth/v1/user")) return json(session(id).user);
-    if (url.includes("/rest/v1/profiles")) return json({ id, name: role === "lead" ? "Ani Lead" : "Budi SPV", role });
+    if (url.includes("/rest/v1/rpc/")) {
+      writes.push({ method: "RPC", url, body: {} });
+      return route.fulfill({ status: 204, body: "" });
+    }
+    if (url.includes("/rest/v1/profiles"))
+      return json({ id, name: role === "lead" ? "Ani Lead" : "Budi SPV", role, must_change_password: !!opts.mustChange });
     if (url.includes("/rest/v1/tasks")) {
-      if (req.method() === "GET") return json(role === "lead" ? [spvTask] : [{ ...spvTask, status: "rejected", lead_note: "Foto kurang jelas" }]);
-      writes.push({ method: req.method(), body: JSON.parse(req.postData() ?? "{}") });
+      if (req.method() === "GET")
+        return json(opts.tasks ?? (role === "lead" ? [spvTask] : [{ ...spvTask, status: "rejected", lead_note: "Foto kurang jelas" }]));
+      writes.push({ method: req.method(), url, body: JSON.parse(req.postData() || "{}") });
       return route.fulfill({ status: 201, body: "" });
     }
     return json({});
@@ -175,4 +183,134 @@ test("menu akun di ujung kanan header; filter semua tugas tidak mepet", async ({
 test("login: toggle bahasa/tema di pojok kanan atas", async ({ page }) => {
   await page.goto("/login");
   await page.screenshot({ path: `/tmp/login-${test.info().project.name}.png` });
+});
+
+const mk = (i: number, extra: Record<string, unknown>) => ({
+  ...spvTask, id: `m${i}`, task_date: `2026-12-${String(10 + i).padStart(2, "0")}`, ...extra,
+});
+
+test("hapus tugas: konfirmasi lalu DELETE", async ({ page }) => {
+  const writes = await mock(page, "spv");
+  await login(page);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Hapus" }).click();
+  await expect.poll(() => writes.some((w) => w.method === "DELETE")).toBe(true);
+});
+
+test("hapus tugas: batal di konfirmasi tidak menghapus", async ({ page }) => {
+  const writes = await mock(page, "spv");
+  await login(page);
+  page.once("dialog", (d) => d.dismiss());
+  await page.getByRole("button", { name: "Hapus" }).click();
+  await page.waitForTimeout(300);
+  expect(writes.length).toBe(0);
+});
+
+test("filter tanggal + status, lalu ekspor CSV hanya yang terfilter", async ({ page }) => {
+  await mock(page, "lead", {
+    tasks: [
+      mk(1, { status: "approved", customer: "PT Alfa" }),
+      mk(2, { status: "pending", customer: "=HYPERLINK(\"x\")" }),
+      mk(3, { status: "approved", customer: "PT Gamma; Tbk" }),
+      mk(4, { status: "rejected", customer: "PT Delta" }),
+    ],
+  });
+  await login(page);
+  await page.getByRole("tab", { name: "Semua tugas" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(4);
+  await page.getByLabel("Semua status").selectOption("approved");
+  await expect(page.getByRole("listitem")).toHaveCount(2);
+  await page.getByLabel("Dari tanggal").fill("2026-12-12");
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("button", { name: "Reset filter" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(4);
+  await page.getByLabel("Semua status").selectOption("pending");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Ekspor CSV" }).click()]);
+  const csv = (await import("node:fs")).readFileSync((await dl.path())!, "utf8");
+  expect(dl.suggestedFilename()).toMatch(/^rekap-tugas-\d{4}-\d{2}-\d{2}\.csv$/);
+  expect(csv.startsWith("\uFEFFsep=;")).toBe(true);
+  expect(csv).toContain("'=HYPERLINK"); // formula injection neutralised
+  expect(csv).not.toContain("PT Alfa");
+  expect(csv).toContain("1.50"); // 09:00-10:30
+});
+
+test("ekspor: titik koma dalam teks di-quote", async ({ page }) => {
+  await mock(page, "lead", { tasks: [mk(1, { status: "approved", customer: "PT Gamma; Tbk" })] });
+  await login(page);
+  await page.getByRole("tab", { name: "Semua tugas" }).click();
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Ekspor CSV" }).click()]);
+  expect((await import("node:fs")).readFileSync((await dl.path())!, "utf8")).toContain('"PT Gamma; Tbk"');
+});
+
+test("autocomplete customer dari riwayat", async ({ page }) => {
+  await mock(page, "spv", { tasks: [mk(1, { customer: "PT Zeta" }), mk(2, { customer: "PT Alfa" }), mk(3, { customer: "PT Zeta" })] });
+  await login(page);
+  const opts = await page.locator("#customers option").evaluateAll((els) => els.map((e) => (e as HTMLOptionElement).value));
+  expect(opts).toEqual(["PT Alfa", "PT Zeta"]);
+});
+
+test("wajib ganti sandi: diarahkan, tanpa tombol batal, lalu bersihkan flag", async ({ page }) => {
+  const writes = await mock(page, "spv", { mustChange: true });
+  await login(page).catch(() => {});
+  await expect(page).toHaveURL(/\/password\?force=1/);
+  await expect(page.getByText("Ganti kata sandi awal kamu sebelum melanjutkan.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Batal" })).toHaveCount(0);
+  await page.getByLabel("Kata sandi saat ini", { exact: true }).fill("Password1234");
+  await page.getByLabel("Kata sandi baru", { exact: true }).fill("Kopi-Susu-2026!");
+  await page.getByLabel("Ulangi kata sandi baru", { exact: true }).fill("Kopi-Susu-2026!");
+  await page.getByRole("button", { name: "Simpan kata sandi" }).click();
+  await expect(page.getByText("Kata sandi berhasil diganti.")).toBeVisible();
+  expect(writes.some((w) => w.method === "RPC")).toBe(true);
+});
+
+test("admin: hanya lead melihat menu; buat user dengan aturan sandi", async ({ page }) => {
+  await mock(page, "spv");
+  await login(page);
+  await page.getByLabel("Menu akun").click();
+  await expect(page.getByRole("link", { name: "Kelola pengguna" })).toHaveCount(0);
+});
+
+test("admin: lead membuat, reset, dan menonaktifkan user", async ({ page }) => {
+  await mock(page, "lead");
+  const calls: { method: string; body: Record<string, unknown> }[] = [];
+  await page.route("**/api/admin/users", async (route) => {
+    const r = route.request();
+    if (r.method() === "GET")
+      return route.fulfill({
+        json: { users: [
+          { id: "lead1", email: "sahara@toyo.co.id", name: "Sahara", role: "lead", banned: false, self: true },
+          { id: "spv1", email: "lucyana@toyo.co.id", name: "Lucyana", role: "spv", banned: false, self: false },
+        ] },
+      });
+    calls.push({ method: r.method(), body: JSON.parse(r.postData() || "{}") });
+    return route.fulfill({ status: r.method() === "POST" ? 201 : 200, json: { ok: true } });
+  });
+  await login(page);
+  await page.getByLabel("Menu akun").click();
+  await page.getByRole("link", { name: "Kelola pengguna" }).click();
+  await expect(page).toHaveURL("/admin");
+  await expect(page.getByText("lucyana@toyo.co.id")).toBeVisible();
+  // diri sendiri tidak bisa dinonaktifkan
+  await expect(page.getByRole("button", { name: "Nonaktifkan" })).toHaveCount(1);
+
+  await page.locator("#a-email").fill("baru@toyo.co.id");
+  await page.getByLabel("Nama lengkap").fill("Orang Baru");
+  const create = page.getByRole("button", { name: "Buat akun" });
+  await page.locator("#a-pass").fill("Password1234");
+  await expect(create).toBeDisabled(); // tanpa karakter spesial
+  await page.locator("#a-pass").fill("Kopi-Susu-2026!");
+  await create.click();
+  await expect.poll(() => calls.length).toBe(1);
+  expect(calls[0]).toMatchObject({ method: "POST", body: { email: "baru@toyo.co.id", role: "spv", password: "Kopi-Susu-2026!" } });
+
+  await page.getByRole("button", { name: "Nonaktifkan" }).click();
+  await expect.poll(() => calls.length).toBe(2);
+  expect(calls[1].body).toMatchObject({ id: "spv1", action: "deactivate" });
+});
+
+test("API admin menolak request tanpa token", async ({ request }) => {
+  for (const method of ["get", "post", "patch"] as const) {
+    const res = await request[method]("/api/admin/users");
+    expect(res.status()).toBe(401);
+  }
 });

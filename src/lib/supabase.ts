@@ -10,7 +10,7 @@ export function supabase() {
 
 export type Role = "lead" | "spv";
 export type Status = "pending" | "approved" | "rejected";
-export type Profile = { id: string; name: string; role: Role };
+export type Profile = { id: string; name: string; role: Role; must_change_password: boolean };
 export type Task = {
   id: string;
   user_id: string;

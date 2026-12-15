@@ -1,12 +1,14 @@
 "use client";
-import Logo from "@/components/Logo";
-import ThemeToggle from "@/components/ThemeToggle";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import AccountMenu from "@/components/AccountMenu";
+import FilterBar, { applyFilters, noFilters, type Filters } from "@/components/FilterBar";
 import LangSwitch from "@/components/LangSwitch";
+import Logo from "@/components/Logo";
 import TaskCard from "@/components/TaskCard";
 import TaskForm from "@/components/TaskForm";
+import ThemeToggle from "@/components/ThemeToggle";
+import { download, tasksToCsv } from "@/lib/csv";
 import { useT } from "@/lib/i18n";
 import { hasConfig, supabase, type Profile, type Task } from "@/lib/supabase";
 
@@ -20,7 +22,7 @@ export default function App() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [tab, setTab] = useState<Tab>("mine");
-  const [owner, setOwner] = useState("");
+  const [filters, setFilters] = useState<Filters>(noFilters);
   const [editing, setEditing] = useState<Task | null>(null);
   const [rejecting, setRejecting] = useState<string | null>(null);
 
@@ -46,6 +48,7 @@ export default function App() {
       if (!data.session) return router.replace("/login");
       const { data: p } = await supabase().from("profiles").select("*").eq("id", data.session.user.id).maybeSingle();
       if (!p) return setError(t("noProfile"));
+      if (p.must_change_password) return router.replace("/password?force=1");
       setProfile(p as Profile);
       load();
     })();
@@ -56,6 +59,19 @@ export default function App() {
     await supabase().from("tasks").update({ status, lead_note: note ?? null }).eq("id", id);
     setRejecting(null);
     load();
+  }
+
+  async function remove(x: Task) {
+    if (!window.confirm(t("confirmDelete"))) return;
+    const { error } = await supabase().from("tasks").delete().eq("id", x.id);
+    if (error) return setError(t("errGeneric"));
+    if (x.photo_path) await supabase().storage.from("task-photos").remove([x.photo_path]);
+    load();
+  }
+
+  function exportRows(rows: Task[]) {
+    const head = [t("date"), t("person"), t("start"), t("end"), t("hours"), t("customer"), t("job"), t("status"), t("note"), t("photo")];
+    download(`rekap-tugas-${new Date().toISOString().slice(0, 10)}.csv`, tasksToCsv(rows, head, (st) => t(st)));
   }
 
   async function logout() {
@@ -78,7 +94,9 @@ export default function App() {
   const others = tasks.filter((x) => x.user_id !== profile.id);
   const pending = others.filter((x) => x.status === "pending");
   const owners = [...new Map(others.map((x) => [x.user_id, x.profiles?.name ?? ""])).entries()];
-  const all = owner ? tasks.filter((x) => x.user_id === owner) : tasks;
+  const all = applyFilters(tasks, filters);
+  const mineShown = applyFilters(mine, { ...filters, owner: "" });
+  const customers = [...new Set(tasks.map((x) => x.customer))].sort((a, b) => a.localeCompare(b));
   const tabLabel = { mine: t("tabMine"), review: `${t("tabReview")} (${pending.length})`, all: t("tabAll") };
 
   return (
@@ -90,7 +108,7 @@ export default function App() {
           <div className="ml-auto flex items-center gap-2">
             <LangSwitch variant="header" />
             <ThemeToggle variant="header" />
-            <AccountMenu name={profile.name} role={isLead ? t("roleLead") : t("roleSpv")} onLogout={logout} />
+            <AccountMenu name={profile.name} role={isLead ? t("roleLead") : t("roleSpv")} isLead={isLead} onLogout={logout} />
           </div>
         </div>
       </header>
@@ -120,6 +138,7 @@ export default function App() {
               <TaskForm
                 key={editing.id}
                 profile={profile}
+                customers={customers}
                 editing={editing}
                 existingUrl={editing.photo_path ? urls[editing.photo_path] : undefined}
                 onCancel={() => setEditing(null)}
@@ -129,21 +148,25 @@ export default function App() {
                 }}
               />
             ) : (
-              <TaskForm profile={profile} onDone={load} />
+              <TaskForm profile={profile} customers={customers} onDone={load} />
             )}
+            <FilterBar value={filters} onChange={setFilters} onExport={() => exportRows(mineShown)} canExport={mineShown.length > 0} />
             <List empty={t("empty")}>
-              {mine.map((x) => (
+              {mineShown.map((x) => (
                 <TaskCard key={x.id} task={x} url={x.photo_path ? urls[x.photo_path] : undefined}>
-                  {!isLead && x.status !== "approved" && (
-                    <button
-                      className="btn btn-ghost self-start"
-                      onClick={() => {
-                        setEditing(x);
-                        window.scrollTo({ top: 0, behavior: "smooth" });
-                      }}
-                    >
-                      {t("edit")}
-                    </button>
+                  {(isLead || x.status !== "approved") && (
+                    <div className="flex gap-2">
+                      <button
+                        className="btn btn-ghost"
+                        onClick={() => {
+                          setEditing(x);
+                          window.scrollTo({ top: 0, behavior: "smooth" });
+                        }}
+                      >
+                        {t("edit")}
+                      </button>
+                      <button className="btn btn-ghost text-error" onClick={() => remove(x)}>{t("delete")}</button>
+                    </div>
                   )}
                 </TaskCard>
               ))}
@@ -184,17 +207,7 @@ export default function App() {
 
         {tab === "all" && (
           <>
-            <div className="relative">
-            <select aria-label={t("filterAll")} value={owner} onChange={(e) => setOwner(e.target.value)} className="input appearance-none pr-12">
-              <option value="">{t("filterAll")}</option>
-              {owners.map(([id, name]) => (
-                <option key={id} value={id}>{name}</option>
-              ))}
-            </select>
-            <svg className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-            </div>
+            <FilterBar value={filters} onChange={setFilters} owners={owners} onExport={() => exportRows(all)} canExport={all.length > 0} />
             <List empty={t("empty")}>
               {all.map((x) => (
                 <TaskCard key={x.id} task={x} url={x.photo_path ? urls[x.photo_path] : undefined} showOwner />

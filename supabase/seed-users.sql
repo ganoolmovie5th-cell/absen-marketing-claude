@@ -32,6 +32,6 @@ begin
       'email', now(), now(), now()
     );
 
-    insert into public.profiles (id, name, role) values (uid, u.name, u.role);
+    insert into public.profiles (id, name, role, must_change_password) values (uid, u.name, u.role, true);
   end loop;
 end $$;

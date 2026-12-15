@@ -4,10 +4,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import LangSwitch from "@/components/LangSwitch";
 import Logo from "@/components/Logo";
+import PasswordRules from "@/components/PasswordRules";
 import PasswordField from "@/components/PasswordField";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useT } from "@/lib/i18n";
-import { isStrong, passwordRules } from "@/lib/password";
+import { isStrong } from "@/lib/password";
 import { hasConfig, supabase } from "@/lib/supabase";
 
 export default function PasswordForm() {
@@ -18,13 +19,17 @@ export default function PasswordForm() {
   const [err, setErr] = useState("");
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [forced, setForced] = useState(false);
 
   useEffect(() => {
     if (!hasConfig) return router.replace("/login");
     (async () => {
       const { data } = await supabase().auth.getSession();
       if (!data.session) router.replace("/login");
-      else setEmail(data.session.user.email ?? "");
+      else {
+        setEmail(data.session.user.email ?? "");
+        setForced(new URLSearchParams(window.location.search).has("force"));
+      }
     })();
   }, [router]);
 
@@ -46,6 +51,7 @@ export default function PasswordForm() {
     const { error } = await supabase().auth.updateUser({ password: next });
     setBusy(false);
     if (error) return setErr(t("errGeneric"));
+    await supabase().rpc("clear_must_change_password");
     setDone(true);
   }
 
@@ -58,6 +64,7 @@ export default function PasswordForm() {
       <div className="flex flex-col items-center gap-3 text-center">
         <Logo size={64} />
         <h1 className="text-2xl font-bold text-primary">{t("changePassword")}</h1>
+        {forced && !done && <p role="status" className="rounded-md bg-warning-bg p-3 text-[13px] font-semibold text-on-warning">{t("forcePw")}</p>}
       </div>
       {done ? (
         <div className="card flex flex-col gap-4">
@@ -68,20 +75,11 @@ export default function PasswordForm() {
         <form onSubmit={onSubmit} className="card flex flex-col gap-4">
           <PasswordField id="current" label={t("currentPassword")} autoComplete="current-password" />
           <PasswordField id="next" label={t("newPassword")} autoComplete="new-password" onChange={setNext} />
-          <ul className="flex flex-col gap-1 text-[13px]">
-            {(Object.keys(passwordRules) as (keyof typeof passwordRules)[]).map((k) => {
-              const ok = passwordRules[k](next);
-              return (
-                <li key={k} className={ok ? "text-on-success" : "text-muted"}>
-                  <span aria-hidden="true">{ok ? "✓" : "○"}</span> {t(k)}
-                </li>
-              );
-            })}
-          </ul>
+          <PasswordRules value={next} />
           <PasswordField id="again" label={t("confirmPassword")} autoComplete="new-password" />
           {err && <p role="alert" className="text-[13px] font-semibold text-error">{err}</p>}
           <div className="flex gap-2">
-            <Link href="/" className="btn btn-ghost">{t("cancel")}</Link>
+            {!forced && <Link href="/" className="btn btn-ghost">{t("cancel")}</Link>}
             <button className="btn btn-primary flex-1" disabled={busy || !isStrong(next)}>
               {busy ? t("saving") : t("savePassword")}
             </button>

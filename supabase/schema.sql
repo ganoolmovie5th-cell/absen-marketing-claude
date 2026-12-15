@@ -3,7 +3,8 @@
 create table public.profiles (
   id uuid primary key references auth.users on delete cascade,
   name text not null,
-  role text not null check (role in ('lead', 'spv'))
+  role text not null check (role in ('lead', 'spv')),
+  must_change_password boolean not null default false
 );
 
 create table public.tasks (
@@ -53,6 +54,16 @@ create policy "tasks update own" on public.tasks for update to authenticated
 create policy "tasks review" on public.tasks for update to authenticated
   using (public.is_lead() and user_id <> auth.uid())
   with check (public.is_lead() and user_id <> auth.uid());
+
+create policy "tasks delete own" on public.tasks for delete to authenticated
+  using (user_id = auth.uid() and (public.is_lead() or status in ('pending', 'rejected')));
+
+create function public.clear_must_change_password() returns void
+language sql security definer set search_path = public as $$
+  update profiles set must_change_password = false where id = auth.uid();
+$$;
+revoke all on function public.clear_must_change_password() from public;
+grant execute on function public.clear_must_change_password() to authenticated;
 
 -- Foto: bucket privat, folder per user.
 insert into storage.buckets (id, name, public) values ('task-photos', 'task-photos', false);

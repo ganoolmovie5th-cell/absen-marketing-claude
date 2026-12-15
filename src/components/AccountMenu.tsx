@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { useT } from "@/lib/i18n";
 
-export default function AccountMenu({ name, role, onLogout }: { name: string; role: string; onLogout: () => void }) {
+export default function AccountMenu({ name, role, isLead, onLogout }: { name: string; role: string; isLead: boolean; onLogout: () => void }) {
   const { t } = useT();
   const ref = useRef<HTMLDetailsElement>(null);
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
@@ -32,6 +32,11 @@ export default function AccountMenu({ name, role, onLogout }: { name: string; ro
         <Link href="/password" className="mt-1 rounded-sm px-3 py-2.5 text-[13px] font-semibold hover:bg-outline/40">
           {t("changePassword")}
         </Link>
+        {isLead && (
+          <Link href="/admin" className="rounded-sm px-3 py-2.5 text-[13px] font-semibold hover:bg-outline/40">
+            {t("adminPage")}
+          </Link>
+        )}
         <button onClick={onLogout} className="rounded-sm px-3 py-2.5 text-left text-[13px] font-semibold hover:bg-outline/40">
           {t("logout")}
         </button>

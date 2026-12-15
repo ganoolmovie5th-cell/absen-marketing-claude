@@ -11,12 +11,14 @@ const today = () => {
 
 export default function TaskForm({
   profile,
+  customers = [],
   editing,
   existingUrl,
   onDone,
   onCancel,
 }: {
   profile: Profile;
+  customers?: string[];
   editing?: Task;
   existingUrl?: string;
   onDone: () => void;
@@ -113,8 +115,13 @@ export default function TaskForm({
       </div>
       <div>
         <label htmlFor="customer" className="label">{t("customer")}</label>
-        <input id="customer" name="customer" required placeholder={t("customerPh")} defaultValue={editing?.customer} className="input" />
+        <input id="customer" name="customer" list="customers" autoComplete="off" required placeholder={t("customerPh")} defaultValue={editing?.customer} className="input" />
       </div>
+      <datalist id="customers">
+        {customers.map((c) => (
+          <option key={c} value={c} />
+        ))}
+      </datalist>
       <div>
         <span className="label">{t("photo")}</span>
         {preview && (
