@@ -56,7 +56,12 @@ async function login(page: Page) {
 test("spv: login, kirim tugas, lihat penolakan", async ({ page }) => {
   const writes = await mock(page, "spv");
   await login(page);
+  await expect(page.getByText("Foto kurang jelas")).toHaveCount(0); // tab Tugas saya hanya form
+  await expect(page.getByText("Belum ada tugas.")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Semua tugas" }).click();
   await expect(page.getByText("Foto kurang jelas")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ekspor CSV" })).toHaveCount(0); // SPV tanpa ekspor
+  await page.getByRole("tab", { name: "Tugas saya" }).click();
   await page.getByLabel("Jam mulai").fill("08:15");
   await page.getByLabel("Jam selesai").fill("09:45");
   await page.getByLabel("Pekerjaan").fill("Follow up penawaran");
@@ -192,6 +197,7 @@ const mk = (i: number, extra: Record<string, unknown>) => ({
 test("hapus tugas: konfirmasi lalu DELETE", async ({ page }) => {
   const writes = await mock(page, "spv");
   await login(page);
+  await page.getByRole("tab", { name: "Semua tugas" }).click();
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Hapus" }).click();
   await expect.poll(() => writes.some((w) => w.method === "DELETE")).toBe(true);
@@ -200,6 +206,7 @@ test("hapus tugas: konfirmasi lalu DELETE", async ({ page }) => {
 test("hapus tugas: batal di konfirmasi tidak menghapus", async ({ page }) => {
   const writes = await mock(page, "spv");
   await login(page);
+  await page.getByRole("tab", { name: "Semua tugas" }).click();
   page.once("dialog", (d) => d.dismiss());
   await page.getByRole("button", { name: "Hapus" }).click();
   await page.waitForTimeout(300);
@@ -344,4 +351,14 @@ test("lead mengekspor rekap satu SPV lewat filter SPV", async ({ page }) => {
   expect(csv).toContain("PT Milik Widia");
   expect(csv).toContain("Widia");
   expect(csv).not.toContain("PT Milik Lucyana");
+});
+
+test("spv: edit dari Semua tugas membuka form di Tugas saya", async ({ page }) => {
+  await mock(page, "spv");
+  await login(page);
+  await page.getByRole("tab", { name: "Semua tugas" }).click();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await expect(page.getByRole("tab", { name: "Tugas saya" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: "Edit tugas" })).toBeVisible();
+  await expect(page.getByLabel("Pekerjaan")).toHaveValue("Presentasi tinta");
 });

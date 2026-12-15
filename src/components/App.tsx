@@ -89,8 +89,7 @@ export default function App() {
   if (!profile) return <main className="p-6 text-center text-muted">{t("loading")}</main>;
 
   const isLead = profile.role === "lead";
-  const tabs: Tab[] = isLead ? ["mine", "review", "all"] : ["mine"];
-  const mine = tasks.filter((x) => x.user_id === profile.id);
+  const tabs: Tab[] = isLead ? ["mine", "review", "all"] : ["mine", "all"];
   const others = tasks.filter((x) => x.user_id !== profile.id);
   const pending = others.filter((x) => x.status === "pending");
   const owners = [...new Map(others.map((x) => [x.user_id, x.profiles?.name ?? ""])).entries()];
@@ -148,26 +147,6 @@ export default function App() {
             ) : (
               <TaskForm profile={profile} customers={customers} onDone={load} />
             )}
-            <List empty={t("empty")}>
-              {mine.map((x) => (
-                <TaskCard key={x.id} task={x} url={x.photo_path ? urls[x.photo_path] : undefined}>
-                  {(isLead || x.status !== "approved") && (
-                    <div className="flex gap-2">
-                      <button
-                        className="btn btn-ghost"
-                        onClick={() => {
-                          setEditing(x);
-                          window.scrollTo({ top: 0, behavior: "smooth" });
-                        }}
-                      >
-                        {t("edit")}
-                      </button>
-                      <button className="btn btn-ghost text-error" onClick={() => remove(x)}>{t("delete")}</button>
-                    </div>
-                  )}
-                </TaskCard>
-              ))}
-            </List>
           </>
         )}
 
@@ -204,10 +183,32 @@ export default function App() {
 
         {tab === "all" && (
           <>
-            <FilterBar value={filters} onChange={setFilters} owners={owners} onExport={() => exportRows(all)} canExport={all.length > 0} />
+            <FilterBar
+              value={filters}
+              onChange={setFilters}
+              owners={isLead ? owners : undefined}
+              onExport={isLead ? () => exportRows(all) : undefined}
+              canExport={all.length > 0}
+            />
             <List empty={t("empty")}>
               {all.map((x) => (
-                <TaskCard key={x.id} task={x} url={x.photo_path ? urls[x.photo_path] : undefined} showOwner />
+                <TaskCard key={x.id} task={x} url={x.photo_path ? urls[x.photo_path] : undefined} showOwner={isLead}>
+                  {x.user_id === profile.id && (isLead || x.status !== "approved") && (
+                    <div className="flex gap-2">
+                      <button
+                        className="btn btn-ghost"
+                        onClick={() => {
+                          setEditing(x);
+                          setTab("mine");
+                          window.scrollTo({ top: 0, behavior: "smooth" });
+                        }}
+                      >
+                        {t("edit")}
+                      </button>
+                      <button className="btn btn-ghost text-error" onClick={() => remove(x)}>{t("delete")}</button>
+                    </div>
+                  )}
+                </TaskCard>
               ))}
             </List>
           </>
