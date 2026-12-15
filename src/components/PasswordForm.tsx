@@ -51,7 +51,7 @@ export default function PasswordForm() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-96 flex-col justify-center gap-6 p-4">
-      <div className="flex items-center justify-end gap-2">
+      <div className="absolute right-4 top-4 flex items-center gap-2">
         <LangSwitch />
         <ThemeToggle />
       </div>

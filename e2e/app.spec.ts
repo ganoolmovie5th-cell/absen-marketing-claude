@@ -126,7 +126,7 @@ test("dark: shot app", async ({ page }) => {
 test("ganti sandi: aturan 12 karakter, kapital, angka, spesial", async ({ page }) => {
   await mock(page, "spv");
   await login(page);
-  await page.getByText("Budi SPV ▾").click();
+  await page.getByLabel("Menu akun").click();
   await page.getByRole("link", { name: "Ganti kata sandi" }).click();
   await expect(page).toHaveURL("/password");
   await page.getByLabel("Kata sandi saat ini", { exact: true }).fill("Password1234");
@@ -139,4 +139,40 @@ test("ganti sandi: aturan 12 karakter, kapital, angka, spesial", async ({ page }
   await page.getByLabel("Ulangi kata sandi baru", { exact: true }).fill("Kopi-Susu-2026!");
   await save.click();
   await expect(page.getByText("Kata sandi berhasil diganti.")).toBeVisible();
+});
+
+test("foto: Ambil foto membuka kamera langsung, bukan galeri", async ({ page }) => {
+  await mock(page, "spv");
+  await login(page);
+  let chooser = false;
+  page.on("filechooser", () => (chooser = true));
+  await page.getByRole("button", { name: "Ambil foto" }).click();
+  await expect(page.getByRole("dialog", { name: "Ambil foto" })).toBeVisible();
+  await expect(page.locator("video")).toBeVisible();
+  await page.waitForFunction(() => (document.querySelector("video") as HTMLVideoElement)?.videoWidth > 0);
+  await page.getByRole("button", { name: "Ambil", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByAltText("Foto kunjungan")).toBeVisible();
+  expect(chooser).toBe(false);
+});
+
+test("menu akun di ujung kanan header; filter semua tugas tidak mepet", async ({ page }) => {
+  await mock(page, "lead");
+  await login(page);
+  const vw = page.viewportSize()!.width;
+  const box = (await page.getByLabel("Menu akun").boundingBox())!;
+  const tema = (await page.getByRole("button", { name: /mode gelap/ }).first().boundingBox())!;
+  expect(box.x).toBeGreaterThan(tema.x);
+  await page.getByLabel("Menu akun").click();
+  await expect(page.getByText("Ganti kata sandi")).toBeVisible();
+  await page.screenshot({ path: `/tmp/menu-${test.info().project.name}.png` });
+  await page.keyboard.press("Escape");
+  await page.mouse.click(vw / 2, 600);
+  await page.getByRole("tab", { name: "Semua tugas" }).click();
+  await page.screenshot({ path: `/tmp/all-${test.info().project.name}.png` });
+});
+
+test("login: toggle bahasa/tema di pojok kanan atas", async ({ page }) => {
+  await page.goto("/login");
+  await page.screenshot({ path: `/tmp/login-${test.info().project.name}.png` });
 });

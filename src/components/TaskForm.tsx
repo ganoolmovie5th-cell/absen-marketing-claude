@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import CameraCapture from "@/components/CameraCapture";
 import { useT } from "@/lib/i18n";
 import { supabase, type Profile, type Task } from "@/lib/supabase";
 
@@ -27,6 +28,7 @@ export default function TaskForm({
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | undefined>(existingUrl);
   const [busy, setBusy] = useState(false);
+  const [cam, setCam] = useState(false);
   const [err, setErr] = useState("");
   const isLead = profile.role === "lead";
 
@@ -120,7 +122,7 @@ export default function TaskForm({
           <img src={preview} alt={t("photoAlt")} className="mb-2 max-h-56 w-full rounded-md object-cover" />
         )}
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn btn-ghost flex-1" onClick={() => camera.current?.click()}>{t("camera")}</button>
+          <button type="button" className="btn btn-ghost flex-1" onClick={() => setCam(true)}>{t("camera")}</button>
           <button type="button" className="btn btn-ghost flex-1" onClick={() => gallery.current?.click()}>{t("gallery")}</button>
           {preview && (
             <button
@@ -138,6 +140,19 @@ export default function TaskForm({
         <input ref={camera} type="file" accept="image/*" capture="environment" hidden aria-label={t("camera")} onChange={(e) => pick(e.target.files?.[0])} />
         <input ref={gallery} type="file" accept="image/*" hidden aria-label={t("gallery")} onChange={(e) => pick(e.target.files?.[0])} />
       </div>
+      {cam && (
+        <CameraCapture
+          onClose={() => setCam(false)}
+          onCapture={(f) => {
+            pick(f);
+            setCam(false);
+          }}
+          onUnavailable={() => {
+            setCam(false);
+            camera.current?.click();
+          }}
+        />
+      )}
       {err && <p role="alert" className="text-[13px] font-semibold text-error">{err}</p>}
       <div className="flex gap-2">
         {onCancel && (
