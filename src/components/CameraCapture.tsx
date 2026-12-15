@@ -52,9 +52,9 @@ export default function CameraCapture({
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={t("camera")} className="fixed inset-0 z-50 flex flex-col bg-black">
+    <div role="dialog" aria-modal="true" aria-label={t("camera")} className="fixed inset-0 z-50 flex h-dvh flex-col bg-black">
       <video ref={video} autoPlay playsInline muted className="min-h-0 flex-1 object-contain" />
-      <div className="flex gap-2 p-4">
+      <div className="flex gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <button type="button" className="btn btn-ghost" onClick={onClose}>{t("cancel")}</button>
         <button type="button" className="btn btn-accent flex-1" onClick={snap}>{t("capture")}</button>
       </div>

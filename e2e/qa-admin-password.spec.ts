@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { EMAIL, PW, STRONG, loginAs, loginOk, reset, state } from "./helpers";
+import { EMAIL, FAKE, PW, STRONG, loginAs, loginOk, reset, state } from "./helpers";
 
 test.beforeEach(({ request }) => reset(request));
 
@@ -26,30 +26,43 @@ test.describe("Admin", () => {
     await expect(page.getByRole("button", { name: "Nonaktifkan" })).toHaveCount(2); // 2 SPV saja
   });
 
-  test("buat akun: aturan sandi, akun muncul, wajib ganti sandi, bisa login", async ({ page, request }) => {
+  test("buat akun: sandi awal default, tanpa isian sandi, user wajib ganti saat login pertama", async ({ page, request }) => {
     await loginOk(page, EMAIL.lead);
     await toAdmin(page);
-    const create = page.getByRole("button", { name: "Buat akun" });
+    await expect(page.locator("#a-pass")).toHaveCount(0);
+    await expect(page.getByTestId("default-pw")).toHaveText("password1234");
     await page.locator("#a-email").fill("baru@toyo.co.id");
     await page.locator("#a-name").fill("Orang Baru");
-    await page.locator("#a-pass").fill("Password1234");
-    await expect(create).toBeDisabled();
-    await page.locator("#a-pass").fill("Pendek1!");
-    await expect(create).toBeDisabled();
-    await page.locator("#a-pass").fill(STRONG);
-    await create.click();
-    await expect(page.getByText("Akun dibuat. Pengguna wajib mengganti kata sandi saat login pertama.")).toBeVisible();
+    await page.getByRole("button", { name: "Buat akun" }).click();
+    await expect(page.getByText("Akun dibuat dengan kata sandi awal.")).toBeVisible();
     await expect(page.getByText("baru@toyo.co.id")).toBeVisible();
-    await expect(page.locator("#a-email")).toHaveValue(""); // form dikosongkan
+    await expect(page.locator("#a-email")).toHaveValue("");
     const s = await state(request);
     expect(s.log).toContainEqual(expect.objectContaining({ op: "admin.insertProfile", name: "Orang Baru", role: "spv", must_change_password: true }));
+    expect(s.users.find((u: { email: string }) => u.email === "baru@toyo.co.id").password).toBe("password1234");
 
     await page.getByRole("link", { name: "Kembali" }).click();
     await page.getByLabel("Menu akun").click();
     await page.getByRole("button", { name: "Keluar" }).click();
     await expect(page).toHaveURL(/\/login/);
-    await loginAs(page, "baru@toyo.co.id", STRONG);
+    await loginAs(page, "baru@toyo.co.id", "password1234");
     await expect(page).toHaveURL(/\/password\?force=1/);
+    await page.getByLabel("Kata sandi saat ini", { exact: true }).fill("password1234");
+    await page.getByLabel("Kata sandi baru", { exact: true }).fill(STRONG);
+    await page.getByLabel("Ulangi kata sandi baru", { exact: true }).fill(STRONG);
+    await page.getByRole("button", { name: "Simpan kata sandi" }).click();
+    await expect(page).toHaveURL("/");
+  });
+
+  test("kebijakan sandi Supabase menolak sandi awal → pesan yang bisa ditindaklanjuti", async ({ page, request }) => {
+    await request.post(`${FAKE}/__set`, { data: { passwordPolicy: true } });
+    await loginOk(page, EMAIL.lead);
+    await toAdmin(page);
+    await page.locator("#a-email").fill("baru@toyo.co.id");
+    await page.locator("#a-name").fill("Orang Baru");
+    await page.getByRole("button", { name: "Buat akun" }).click();
+    await expect(page.getByText(/DEFAULT_USER_PASSWORD/)).toBeVisible();
+    expect((await state(request)).users).toHaveLength(3);
   });
 
   test("email dobel → pesan jelas", async ({ page }) => {
@@ -57,7 +70,6 @@ test.describe("Admin", () => {
     await toAdmin(page);
     await page.locator("#a-email").fill(EMAIL.spv1);
     await page.locator("#a-name").fill("Dobel");
-    await page.locator("#a-pass").fill(STRONG);
     await page.getByRole("button", { name: "Buat akun" }).click();
     await expect(page.getByText("Email sudah terdaftar.")).toBeVisible();
   });
@@ -67,7 +79,6 @@ test.describe("Admin", () => {
     await toAdmin(page);
     await page.locator("#a-email").fill("bukan-email");
     await page.locator("#a-name").fill("X");
-    await page.locator("#a-pass").fill(STRONG);
     await page.getByRole("button", { name: "Buat akun" }).click();
     expect((await state(request)).log.filter((l: { op: string }) => l.op.startsWith("admin."))).toHaveLength(0);
   });
@@ -78,9 +89,8 @@ test.describe("Admin", () => {
     await page.locator("#a-email").fill("lead2@toyo.co.id");
     await page.locator("#a-name").fill("Lead Dua");
     await page.getByLabel("Peran").selectOption("lead");
-    await page.locator("#a-pass").fill(STRONG);
     await page.getByRole("button", { name: "Buat akun" }).click();
-    await expect(page.getByText("Akun dibuat.")).toBeVisible();
+    await expect(page.getByText(/^Akun dibuat/)).toBeVisible();
     expect((await state(request)).log).toContainEqual(expect.objectContaining({ op: "admin.insertProfile", role: "lead" }));
   });
 
@@ -136,7 +146,6 @@ test.describe("Admin", () => {
     expect((await request.get(url, { headers: lead })).status()).toBe(200);
     expect((await request.post(url, { headers: lead, data: { email: "x@y.id", name: "x", role: "admin", password: STRONG } })).status()).toBe(400);
     expect((await request.post(url, { headers: lead, data: { email: "x@y.id", name: "", role: "spv", password: STRONG } })).status()).toBe(400);
-    expect((await request.post(url, { headers: lead, data: { email: "x@y.id", name: "x", role: "spv", password: "Password1234" } })).status()).toBe(400);
     expect((await request.patch(url, { headers: lead, data: { id: "00000000-0000-4000-8000-000000000002", action: "hapus-semua" } })).status()).toBe(400);
     expect((await request.patch(url, { headers: lead, data: { id: "00000000-0000-4000-8000-000000000001", action: "deactivate" } })).status()).toBe(400); // tidak boleh menonaktifkan diri sendiri
     expect((await request.patch(url, { headers: lead, data: { id: "00000000-0000-4000-8000-000000000002", action: "reset", password: "lemah" } })).status()).toBe(400);
@@ -144,6 +153,17 @@ test.describe("Admin", () => {
     expect(s.users).toHaveLength(3);
     expect(s.users.find((u: { id: string }) => u.id === "00000000-0000-4000-8000-000000000002").password).toBe(PW);
     await page.goto("/login"); // keep fixture usage
+  });
+
+  test("API: sandi di body diabaikan, akun selalu dibuat dengan sandi default", async ({ request }) => {
+    const res = await request.post("/api/admin/users", {
+      headers: { Authorization: "Bearer h.00000000-0000-4000-8000-000000000001.s" },
+      data: { email: "x@y.id", name: "X", role: "spv", password: "Dipaksakan-Sendiri-1!" },
+    });
+    expect(res.status()).toBe(201);
+    const u = (await state(request)).users.find((x: { email: string }) => x.email === "x@y.id");
+    expect(u.password).toBe("password1234");
+    expect(u.must).toBe(true);
   });
 
   test("fitur admin belum aktif (tanpa service key) menampilkan peringatan — handler mengembalikan 503", async () => {

@@ -20,7 +20,7 @@ export default function AdminPanel() {
   const [off, setOff] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [resetId, setResetId] = useState<string | null>(null);
-  const [pw, setPw] = useState("");
+  const [defaultPw, setDefaultPw] = useState("");
   const [newPw, setNewPw] = useState("");
   const [role, setRole] = useState<Role>("spv");
   const [busy, setBusy] = useState(false);
@@ -38,7 +38,9 @@ export default function AdminPanel() {
     const res = await call("GET");
     if (res.status === 503) return setOff(true);
     if (!res.ok) return router.replace("/");
-    setUsers((await res.json()).users);
+    const data = await res.json();
+    setUsers(data.users);
+    setDefaultPw(data.defaultPassword);
   }, [call, router]);
 
   useEffect(() => {
@@ -55,7 +57,7 @@ export default function AdminPanel() {
     setMsg(null);
     const res = await fn();
     setBusy(false);
-    if (!res.ok) return setMsg({ ok: false, text: res.status === 409 ? t("userExists") : t("errGeneric") });
+    if (!res.ok) return setMsg({ ok: false, text: res.status === 409 ? t("userExists") : res.status === 422 ? t("errDefaultWeak") : t("errGeneric") });
     setMsg({ ok: true, text: okText });
     return true;
   }
@@ -65,12 +67,11 @@ export default function AdminPanel() {
     const form = e.currentTarget;
     const f = new FormData(form);
     const ok = await run(
-      () => call("POST", { email: f.get("email"), name: f.get("name"), role, password: pw }),
+      () => call("POST", { email: f.get("email"), name: f.get("name"), role }),
       t("userCreated"),
     );
     if (ok) {
       form.reset();
-      setPw("");
       load();
     }
   }
@@ -110,9 +111,12 @@ export default function AdminPanel() {
             <option value="lead">{t("roleLead")}</option>
           </Select>
         </div>
-        <PasswordField id="a-pass" label={t("initialPassword")} autoComplete="new-password" onChange={setPw} />
-        <PasswordRules value={pw} />
-        <button className="btn btn-primary" disabled={busy || off || !isStrong(pw)}>{t("createAccount")}</button>
+        {defaultPw && (
+          <p className="rounded-md bg-surface p-3 text-[13px] text-muted">
+            {t("defaultPwInfo")} <strong data-testid="default-pw" className="select-all text-on-surface">{defaultPw}</strong>. {t("defaultPwNote")}
+          </p>
+        )}
+        <button className="btn btn-primary" disabled={busy || off}>{t("createAccount")}</button>
       </form>
 
       <h2 className="text-lg font-semibold">{t("users")}</h2>

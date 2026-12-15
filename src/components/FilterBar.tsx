@@ -28,7 +28,7 @@ export default function FilterBar({
   value: Filters;
   onChange: (f: Filters) => void;
   owners?: [string, string][];
-  onExport?: () => void;
+  onExport?: (kind: "csv" | "xlsx") => void;
   canExport?: boolean;
 }) {
   const { t } = useT();
@@ -63,12 +63,15 @@ export default function FilterBar({
         </Select>
       </div>
       {(dirty || onExport) && (
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {dirty && (
-          <button type="button" className="btn btn-ghost" onClick={() => onChange(noFilters)}>{t("resetFilter")}</button>
+          <button type="button" className="btn btn-ghost w-full" onClick={() => onChange(noFilters)}>{t("resetFilter")}</button>
         )}
         {onExport && (
-          <button type="button" className="btn btn-accent flex-1" disabled={!canExport} onClick={onExport}>{t("exportCsv")}</button>
+          <>
+            <button type="button" className="btn btn-accent flex-1 px-3" disabled={!canExport} onClick={() => onExport("csv")}>{t("exportCsv")}</button>
+            <button type="button" className="btn btn-accent flex-1 px-3" disabled={!canExport} onClick={() => onExport("xlsx")}>{t("exportExcel")}</button>
+          </>
         )}
       </div>
       )}

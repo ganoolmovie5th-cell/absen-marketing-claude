@@ -272,44 +272,6 @@ test("admin: hanya lead melihat menu; buat user dengan aturan sandi", async ({ p
   await expect(page.getByRole("link", { name: "Kelola pengguna" })).toHaveCount(0);
 });
 
-test("admin: lead membuat, reset, dan menonaktifkan user", async ({ page }) => {
-  await mock(page, "lead");
-  const calls: { method: string; body: Record<string, unknown> }[] = [];
-  await page.route("**/api/admin/users", async (route) => {
-    const r = route.request();
-    if (r.method() === "GET")
-      return route.fulfill({
-        json: { users: [
-          { id: "lead1", email: "sahara@toyo.co.id", name: "Sahara", role: "lead", banned: false, self: true },
-          { id: "spv1", email: "lucyana@toyo.co.id", name: "Lucyana", role: "spv", banned: false, self: false },
-        ] },
-      });
-    calls.push({ method: r.method(), body: JSON.parse(r.postData() || "{}") });
-    return route.fulfill({ status: r.method() === "POST" ? 201 : 200, json: { ok: true } });
-  });
-  await login(page);
-  await page.getByLabel("Menu akun").click();
-  await page.getByRole("link", { name: "Kelola pengguna" }).click();
-  await expect(page).toHaveURL("/admin");
-  await expect(page.getByText("lucyana@toyo.co.id")).toBeVisible();
-  // diri sendiri tidak bisa dinonaktifkan
-  await expect(page.getByRole("button", { name: "Nonaktifkan" })).toHaveCount(1);
-
-  await page.locator("#a-email").fill("baru@toyo.co.id");
-  await page.getByLabel("Nama lengkap").fill("Orang Baru");
-  const create = page.getByRole("button", { name: "Buat akun" });
-  await page.locator("#a-pass").fill("Password1234");
-  await expect(create).toBeDisabled(); // tanpa karakter spesial
-  await page.locator("#a-pass").fill("Kopi-Susu-2026!");
-  await create.click();
-  await expect.poll(() => calls.length).toBe(1);
-  expect(calls[0]).toMatchObject({ method: "POST", body: { email: "baru@toyo.co.id", role: "spv", password: "Kopi-Susu-2026!" } });
-
-  await page.getByRole("button", { name: "Nonaktifkan" }).click();
-  await expect.poll(() => calls.length).toBe(2);
-  expect(calls[1].body).toMatchObject({ id: "spv1", action: "deactivate" });
-});
-
 test("API admin menolak request tanpa token", async ({ request }) => {
   for (const method of ["get", "post", "patch"] as const) {
     const res = await request[method]("/api/admin/users");

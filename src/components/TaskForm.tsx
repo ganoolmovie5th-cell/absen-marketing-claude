@@ -56,7 +56,7 @@ export default function TaskForm({
       let photo_path = preview ? (editing?.photo_path ?? null) : null;
       if (file) {
         const { default: compress } = await import("browser-image-compression");
-        const small = await compress(file, { maxWidthOrHeight: 1280, maxSizeMB: 0.4, useWebWorker: true });
+        const small = await compress(file, { maxWidthOrHeight: 1280, maxSizeMB: 0.4, useWebWorker: false /* the worker script would be fetched from a public CDN */ });
         const path = `${profile.id}/${crypto.randomUUID()}.jpg`;
         const up = await supabase().storage.from("task-photos").upload(path, small, { contentType: "image/jpeg" });
         if (up.error) throw up.error;

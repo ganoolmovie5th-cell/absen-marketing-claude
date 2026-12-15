@@ -67,6 +67,11 @@
   --space-xl: 40px;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   background: var(--color-surface);
   color: var(--color-on-surface);
@@ -83,8 +88,9 @@ body {
   .btn-accent { @apply bg-accent text-on-accent hover:bg-accent/85; }
   .btn-danger { @apply bg-error text-on-error hover:bg-error/90; }
   .btn-ghost { @apply border border-outline bg-surface-card text-on-surface hover:bg-surface; }
+  /* 16px: below this iOS Safari zooms the page when a field is focused. */
   .input {
-    @apply h-12 w-full rounded-md border border-outline bg-surface-card px-4 text-[15px];
+    @apply h-12 w-full min-w-0 rounded-md border border-outline bg-surface-card px-4 text-base;
   }
   textarea.input { @apply h-auto py-3; }
   .label { @apply mb-1 block text-[13px] font-semibold; }
@@ -98,6 +104,25 @@ body {
 :focus-visible {
   outline: 3px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+button, a, summary, select, input, textarea, [role="tab"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* iOS renders date/time inputs shorter and centred unless told otherwise. */
+input[type="date"], input[type="time"] {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  text-align: left;
+  color: var(--color-on-surface);
+}
+input::-webkit-date-and-time-value {
+  text-align: left;
+  min-height: 1.5em;
+  margin: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

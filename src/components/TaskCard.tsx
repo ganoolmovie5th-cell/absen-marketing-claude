@@ -1,5 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
+import { fmtMinutes, taskMinutes } from "@/lib/duration";
 import { useT } from "@/lib/i18n";
 import type { Task } from "@/lib/supabase";
 
@@ -27,7 +28,7 @@ export default function TaskCard({
         <div className="min-w-0">
           <p className="font-semibold wrap-anywhere">{task.customer}</p>
           <p className="text-[13px] text-muted">
-            {date} · {task.start_time.slice(0, 5)}–{task.end_time.slice(0, 5)}
+            {date} · {task.start_time.slice(0, 5)}–{task.end_time.slice(0, 5)} <span className="whitespace-nowrap">({fmtMinutes(taskMinutes(task), lang)})</span>
             {showOwner && task.profiles ? ` · ${task.profiles.name}` : ""}
           </p>
         </div>

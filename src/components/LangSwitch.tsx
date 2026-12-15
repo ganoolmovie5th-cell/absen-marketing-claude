@@ -13,7 +13,7 @@ export default function LangSwitch({ variant = "page" }: { variant?: "page" | "h
     <div
       role="group"
       aria-label="Language"
-      className={`inline-flex h-10 items-center gap-0.5 rounded-full border p-1 ${
+      className={`inline-flex h-11 items-center gap-0.5 rounded-full border p-1 ${
         header ? "border-on-header/30" : "border-outline bg-surface-card"
       }`}
     >
@@ -27,7 +27,7 @@ export default function LangSwitch({ variant = "page" }: { variant?: "page" | "h
             aria-label={o.name}
             aria-pressed={active}
             onClick={() => setLang(o.code)}
-            className={`h-8 min-w-10 rounded-full px-2 text-[13px] font-semibold transition-colors duration-(--duration-fast) ${
+            className={`h-9 min-w-11 rounded-full px-2 text-[13px] font-semibold transition-colors duration-(--duration-fast) ${
               active
                 ? "bg-accent text-on-accent"
                 : header

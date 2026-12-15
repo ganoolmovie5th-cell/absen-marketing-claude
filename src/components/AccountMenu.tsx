@@ -20,16 +20,16 @@ export default function AccountMenu({ name, role, isLead, onLogout }: { name: st
     <details ref={ref} className="relative">
       <summary
         aria-label={t("accountMenu")}
-        className="grid size-10 cursor-pointer list-none place-items-center rounded-full bg-accent text-[13px] font-bold text-on-accent [&::-webkit-details-marker]:hidden"
+        className="grid size-11 cursor-pointer list-none place-items-center rounded-full bg-accent text-[13px] font-bold text-on-accent [&::-webkit-details-marker]:hidden"
       >
         {initials}
       </summary>
-      <div className="absolute right-0 top-12 z-20 flex w-60 flex-col rounded-md border border-outline bg-surface-card p-1 text-on-surface">
+      <div className="absolute right-0 top-13 z-20 flex w-60 flex-col rounded-md border border-outline bg-surface-card p-1 text-on-surface">
         <div className="border-b border-outline px-3 py-2">
           <p className="truncate font-semibold">{name}</p>
           <p className="text-[13px] text-muted">{role}</p>
         </div>
-        <Link href="/password" className="mt-1 rounded-sm px-3 py-2.5 text-[13px] font-semibold hover:bg-outline/40">
+        <Link href="/password" className="mt-1 rounded-sm px-3 py-3 text-[13px] font-semibold hover:bg-outline/40">
           {t("changePassword")}
         </Link>
         {isLead && (
@@ -37,7 +37,7 @@ export default function AccountMenu({ name, role, isLead, onLogout }: { name: st
             {t("adminPage")}
           </Link>
         )}
-        <button onClick={onLogout} className="rounded-sm px-3 py-2.5 text-left text-[13px] font-semibold hover:bg-outline/40">
+        <button onClick={onLogout} className="rounded-sm px-3 py-3 text-left text-[13px] font-semibold hover:bg-outline/40">
           {t("logout")}
         </button>
       </div>

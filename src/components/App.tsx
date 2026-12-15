@@ -3,12 +3,13 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import AccountMenu from "@/components/AccountMenu";
 import FilterBar, { applyFilters, noFilters, type Filters } from "@/components/FilterBar";
+import HoursSummary from "@/components/HoursSummary";
 import LangSwitch from "@/components/LangSwitch";
 import Logo from "@/components/Logo";
 import TaskCard from "@/components/TaskCard";
 import TaskForm from "@/components/TaskForm";
 import ThemeToggle from "@/components/ThemeToggle";
-import { download, tasksToCsv } from "@/lib/csv";
+import { download, taskSheet, toCsv, toXlsx } from "@/lib/export";
 import { useT } from "@/lib/i18n";
 import { hasConfig, supabase, type Profile, type Task } from "@/lib/supabase";
 
@@ -30,7 +31,7 @@ export default function App() {
 
   const notify = useCallback((ok: boolean, text: string) => {
     setNotice({ ok, text });
-    if (ok) setTimeout(() => setNotice((n) => (n?.text === text ? null : n)), 5000);
+    setTimeout(() => setNotice((n) => (n?.text === text ? null : n)), ok ? 5000 : 8000);
   }, []);
 
   const load = useCallback(async () => {
@@ -106,9 +107,12 @@ export default function App() {
     load();
   }
 
-  function exportRows(rows: Task[]) {
+  async function exportRows(rows: Task[], kind: "csv" | "xlsx") {
     const head = [t("date"), t("person"), t("start"), t("end"), t("hours"), t("customer"), t("job"), t("status"), t("note"), t("photoCol")];
-    download(`rekap-tugas-${new Date().toLocaleDateString("sv-SE")}.csv`, tasksToCsv(rows, head, (st) => t(st)));
+    const sheet = taskSheet(rows, head, (st) => t(st));
+    const name = `rekap-tugas-${new Date().toLocaleDateString("sv-SE")}`;
+    if (kind === "csv") return download(`${name}.csv`, toCsv(sheet), "text/csv;charset=utf-8");
+    download(`${name}.xlsx`, (await toXlsx(sheet)) as BlobPart, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   }
 
   async function logout() {
@@ -136,9 +140,9 @@ export default function App() {
 
   return (
     <>
-      <header className="sticky top-0 z-10 border-b border-outline bg-header text-on-header">
+      <header className="sticky top-0 z-10 border-b border-outline bg-header pt-[env(safe-area-inset-top)] text-on-header">
         <div className="mx-auto flex max-w-160 items-center gap-2 p-3">
-          <Logo size={40} onDark />
+          <Logo size={40} onDark priority />
           <div className="ml-auto flex items-center gap-2">
             <LangSwitch variant="header" />
             <ThemeToggle variant="header" />
@@ -147,11 +151,14 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto flex max-w-160 flex-col gap-4 p-4">
+      <main className="mx-auto flex max-w-160 flex-col gap-4 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {notice && (
+          // Fixed to the bottom of the screen so it is seen even when the submit button was far down a long form.
           <p
             role={notice.ok ? "status" : "alert"}
-            className={`rounded-md p-3 text-[13px] font-semibold ${notice.ok ? "bg-success-bg text-on-success" : "bg-danger-bg text-on-danger"}`}
+            className={`fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-160 rounded-md border p-3 text-[13px] font-semibold shadow-lg ${
+              notice.ok ? "border-on-success/30 bg-success-bg text-on-success" : "border-on-danger/30 bg-danger-bg text-on-danger"
+            }`}
           >
             {notice.text}
           </p>
@@ -240,9 +247,10 @@ export default function App() {
               value={filters}
               onChange={setFilters}
               owners={isLead ? owners : undefined}
-              onExport={isLead ? () => exportRows(all) : undefined}
+              onExport={isLead ? (kind) => exportRows(all, kind) : undefined}
               canExport={all.length > 0}
             />
+            {loaded && <HoursSummary rows={all} byPerson={isLead} />}
             <List empty={t("empty")} loading={!loaded}>
               {all.map((x) => (
                 <TaskCard key={x.id} task={x} url={x.photo_path ? urls[x.photo_path] : undefined} showOwner={isLead}>

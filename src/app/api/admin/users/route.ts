@@ -4,6 +4,8 @@ import { isStrong } from "@/lib/password";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 export const dynamic = "force-dynamic";
+// New accounts start with this password and are forced to change it on first login.
+const DEFAULT_PASSWORD = process.env.DEFAULT_USER_PASSWORD || "password1234";
 const fail = (error: string, status: number) => Response.json({ error }, { status });
 
 // Only a signed-in lead may call this. The service-role key never leaves the server.
@@ -33,7 +35,7 @@ export async function GET(req: Request) {
     const banned = !!u.banned_until && new Date(u.banned_until) > new Date();
     return [{ id: u.id, email: u.email ?? "", name: p.name, role: p.role, banned, self: u.id === g.me }];
   });
-  return Response.json({ users });
+  return Response.json({ users, defaultPassword: DEFAULT_PASSWORD });
 }
 
 export async function POST(req: Request) {
@@ -43,12 +45,11 @@ export async function POST(req: Request) {
   const email = String(b.email ?? "").trim().toLowerCase();
   const name = String(b.name ?? "").trim();
   const role = b.role;
-  const password = String(b.password ?? "");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !name || !["lead", "spv"].includes(role) || !isStrong(password))
-    return fail("invalid", 400);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !name || name.length > 100 || !["lead", "spv"].includes(role)) return fail("invalid", 400);
 
-  const { data, error } = await g.admin.auth.admin.createUser({ email, password, email_confirm: true });
+  const { data, error } = await g.admin.auth.admin.createUser({ email, password: DEFAULT_PASSWORD, email_confirm: true });
   if (error?.code === "email_exists" || /already.*registered/i.test(error?.message ?? "")) return fail("exists", 409);
+  if (error?.code === "weak_password") return fail("weak_default", 422);
   if (error || !data.user) return fail(error?.message ?? "create_failed", 400);
   const { error: pe } = await g.admin
     .from("profiles")

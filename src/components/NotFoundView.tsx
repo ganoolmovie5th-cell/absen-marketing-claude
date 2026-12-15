@@ -6,7 +6,7 @@ import { useT } from "@/lib/i18n";
 export default function NotFoundView() {
   const { t } = useT();
   return (
-    <main className="mx-auto flex min-h-screen max-w-112 flex-col items-center justify-center gap-4 p-6 text-center">
+    <main className="mx-auto flex min-h-dvh max-w-112 flex-col items-center justify-center gap-4 p-6 text-center">
       <Logo size={82} />
       <h1 className="text-2xl font-bold">{t("notFoundTitle")}</h1>
       <p className="text-muted">{t("notFoundText")}</p>

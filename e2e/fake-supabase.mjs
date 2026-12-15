@@ -18,6 +18,7 @@ const fresh = () => ({
   log: [], // write log for assertions
   failNext: {}, // e.g. { "DELETE /rest/v1/tasks": 1 } force a 500
   jwtExpired: false,
+  passwordPolicy: false, // true: admin createUser rejects weak passwords like GoTrue with a strict policy
 });
 S = fresh();
 
@@ -136,6 +137,8 @@ const server = http.createServer(async (req, res) => {
       const b = JSON.parse(text);
       if (S.users.some((u) => u.email === b.email))
         return json(res, 422, { code: "email_exists", message: "A user with this email address has already been registered", error_code: "email_exists" });
+      if (S.passwordPolicy && !(b.password?.length >= 12 && /[A-Z]/.test(b.password) && /\d/.test(b.password) && /[^A-Za-z0-9]/.test(b.password)))
+        return json(res, 422, { code: "weak_password", message: "Password should contain upper case letters, symbols", error_code: "weak_password" });
       const u = { id: randomUUID(), email: b.email, password: b.password, name: "", role: null, must: false, banned: false, pending: true };
       S.users.push(u);
       S.log.push({ op: "admin.createUser", email: b.email });

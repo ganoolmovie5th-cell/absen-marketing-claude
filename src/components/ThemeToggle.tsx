@@ -29,7 +29,7 @@ export default function ThemeToggle({ variant = "page" }: { variant?: "page" | "
       onClick={toggle}
       aria-label={dark ? t("lightMode") : t("darkMode")}
       title={dark ? t("lightMode") : t("darkMode")}
-      className={`grid size-10 place-items-center rounded-full border transition-colors duration-(--duration-fast) ${
+      className={`grid size-11 place-items-center rounded-full border transition-colors duration-(--duration-fast) ${
         variant === "header"
           ? "border-on-header/30 text-on-header hover:bg-on-header/15"
           : "border-outline bg-surface-card text-on-surface hover:bg-outline/40"

@@ -1,4 +1,4 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "e2e",
@@ -9,8 +9,16 @@ export default defineConfig({
     launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
   },
   projects: [
-    { name: "desktop", use: { viewport: { width: 1280, height: 800 } } },
-    { name: "mobile", use: { viewport: { width: 390, height: 844 } } },
+    { name: "desktop", testIgnore: /qa-mobile/, use: { viewport: { width: 1280, height: 800 } } },
+    { name: "mobile", testIgnore: /qa-mobile/, use: { viewport: { width: 390, height: 844 } } },
+    // Real mobile engines/devices for the mobile-specific checks.
+    { name: "iphone-webkit", testMatch: /qa-mobile/, use: { ...devices["iPhone 13"], permissions: [] } },
+    { name: "iphone-se-webkit", testMatch: /qa-mobile/, use: { ...devices["iPhone SE"], permissions: [] } },
+    {
+      name: "pixel-chromium",
+      testMatch: /qa-mobile/,
+      use: { ...devices["Pixel 5"], permissions: ["camera"], launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] } },
+    },
   ],
   webServer: [
     { command: "node e2e/fake-supabase.mjs", url: "http://localhost:54321/__health", reuseExistingServer: true },
