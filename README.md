@@ -10,7 +10,7 @@ Stack: Next.js (App Router), Tailwind, Supabase (Auth, Postgres, Storage). UI du
 2. Jalankan `supabase/seed-users.sql` (ganti `GANTI_PASSWORD` dulu) untuk membuat 1 lead dan 2 SPV beserta profilnya.
 3. Authentication > Policies (Password): min length 12, centang lowercase, uppercase, digits, symbols. Aturan ini berlaku saat user mengganti sandi.
 4. Database lama (sudah menjalankan `schema.sql` versi awal): jalankan `supabase/migrations/002_features.sql`, lalu `003_limits.sql`. Database baru tidak perlu, `schema.sql` sudah lengkap.
-5. Salin `.env.example` ke `.env.local`, isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Untuk halaman admin, isi juga `SUPABASE_SERVICE_ROLE_KEY` (Settings > API). Kunci ini rahasia: hanya di env server, jangan diberi awalan `NEXT_PUBLIC_`. Akun baru dari halaman admin memakai kata sandi awal `Password1234!@#$` dan wajib menggantinya saat login pertama. Untuk mengubahnya, isi env server `DEFAULT_USER_PASSWORD`. Sandi awal ini memenuhi kebijakan kata sandi (12+ karakter, kapital, angka, simbol).
+5. Salin `.env.example` ke `.env.local`, isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Untuk halaman admin, isi juga `SUPABASE_SERVICE_ROLE_KEY` (Settings > API). Kunci ini rahasia: hanya di env server, jangan diberi awalan `NEXT_PUBLIC_`. Akun baru dari halaman admin memakai kata sandi awal `ToyoMarketing#2026!` dan wajib menggantinya saat login pertama. Untuk mengubahnya, isi env server `DEFAULT_USER_PASSWORD`. Sandi awal ini memenuhi kebijakan kata sandi (12+ karakter, kapital, angka, simbol).
 6. `npm install && npm run dev`
 
 ## Deploy (Vercel)

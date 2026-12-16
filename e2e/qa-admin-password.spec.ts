@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { EMAIL, FAKE, PW, STRONG, loginAs, loginOk, reset, state } from "./helpers";
 
-const DEFAULT_PW = "Password1234!@#$";
+const DEFAULT_PW = "ToyoMarketing#2026!";
 
 test.beforeEach(({ request }) => reset(request));
 

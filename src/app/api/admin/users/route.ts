@@ -6,7 +6,7 @@ const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 export const dynamic = "force-dynamic";
 // New accounts start with this password and are forced to change it on first login.
 // It meets the password rules (12+ chars, capital, digit, symbol) so Supabase accepts it under a strict policy.
-const DEFAULT_PASSWORD = process.env.DEFAULT_USER_PASSWORD || "Password1234!@#$";
+const DEFAULT_PASSWORD = process.env.DEFAULT_USER_PASSWORD || "ToyoMarketing#2026!";
 const fail = (error: string, status: number) => Response.json({ error }, { status });
 
 // Only a signed-in lead may call this. The service-role key never leaves the server.
