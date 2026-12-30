@@ -132,11 +132,19 @@ test.describe("bahasa & tema", () => {
 });
 
 test.describe("produksi: SEO, keamanan, 404", () => {
-  test("noindex, robots.txt melarang semua, judul unik per halaman", async ({ page, request }) => {
+  test("robots.txt, sitemap.xml, noindex kecuali /login, judul unik per halaman", async ({ page, request }) => {
     const robots = await (await request.get("/robots.txt")).text();
     expect(robots).toMatch(/User-Agent: \*/i);
+    expect(robots).toMatch(/Allow: \/login/);
     expect(robots).toMatch(/Disallow: \//);
+    expect(robots).toContain("Sitemap: https://www.absen-marketing.web.id/sitemap.xml");
+    const sitemap = await (await request.get("/sitemap.xml")).text();
+    expect(sitemap).toContain("<loc>https://www.absen-marketing.web.id/login</loc>");
+    expect(sitemap.match(/<loc>/g)).toHaveLength(1);
     await page.goto("/login");
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /^index/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://www.absen-marketing.web.id/login");
+    await page.goto("/password");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     const titles: string[] = [];
     for (const p of ["/login", "/halaman-tidak-ada"]) {
