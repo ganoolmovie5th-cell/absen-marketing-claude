@@ -22,3 +22,12 @@ Import repo, isi tiga env var di atas pada Project Settings > Environment Variab
 `npx playwright install chromium && npm run test:e2e`. Playwright menjalankan server Supabase palsu (`e2e/fake-supabase.mjs`, port 54321) dan aplikasi sendiri, jadi tidak butuh project Supabase asli. Selain Chromium desktop/mobile, tes layar kecil memakai WebKit (iPhone 13, iPhone SE) dan Chromium (Pixel 5): `npx playwright install webkit`. Cakupan: login/sesi, form tugas, foto/kamera, persetujuan, filter/ekspor, admin, ganti sandi, bahasa/tema, aksesibilitas (axe), dan tampilan 320-1280px.
 
 Token desain ada di `DESIGN.md`.
+
+## QA
+
+```bash
+./node_modules/.bin/tsc --noEmit
+npm run lint
+npm run build
+npm run test:e2e
+```
